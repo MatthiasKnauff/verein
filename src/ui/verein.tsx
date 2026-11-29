@@ -2,7 +2,8 @@
 // Gerechnet wird in den Modulen (beitraege/soll, beitraege/sepa, kasse/rechnen) – hier nur zeigen und als Befehle ausführen.
 import { For, Show, createMemo, createSignal } from 'solid-js';
 import type { Zeile } from '../kern/befehl';
-import { sollstellung } from '../module/beitraege/soll';
+import { klasseZuPruefen, sollstellung } from '../module/beitraege/soll';
+import { vereinsanteil } from '../module/wettkaempfe/beipackzettel';
 import { ibanGueltig, lastschriftDatei, pruefen, type Einzug } from '../module/beitraege/sepa';
 import { geld, kassenbericht } from '../module/kasse/rechnen';
 import { BUERO_ID } from '../module/verwaltung/beipackzettel';
@@ -23,7 +24,9 @@ export const sollstellungOeffnen = () => setSollOffen(true);
 
 export function SollstellungFenster() {
   const [jahr, setJahr] = createSignal(new Date().getFullYear());
-  const neu = createMemo(() => (sollOffen() ? sollstellung(jahr(), lebende('mitglied'), lebende('beitragsklasse'), lebende('beitrag')) : []));
+  const neu = createMemo(() => (sollOffen() ? sollstellung(jahr(), lebende('mitglied'), lebende('beitragsklasse'), lebende('beitrag'),
+    { leistungen: lebende('leistung'), punkte: lebende('punkte'), regel: { punktwert: Number(verein().punktwert ?? 0), hoechst: Number(verein().bonus_hoechst ?? 0) } }) : []));
+  const pruefen = createMemo(() => (sollOffen() ? klasseZuPruefen(jahr(), lebende('mitglied'), lebende('beitragsklasse')) : []));
   const summe = () => neu().reduce((s, w) => s + Number(w.betrag), 0);
   const anlegen = () => {
     const n = neu().length;
@@ -38,8 +41,9 @@ export function SollstellungFenster() {
           <button class="knopf haupt" disabled={!neu().length} onClick={anlegen}>{neu().length} Beiträge anlegen</button></>}>
         <div class="feld"><label for="soll-jahr">Jahr</label>
           <input id="soll-jahr" type="number" inputmode="numeric" value={jahr()} min="2000" max="2100" onInput={(e) => { const n = Number(e.currentTarget.value); if (n > 1999 && n < 2101) setJahr(n); }} /></div>
-        <p class="still-text">Für alle Mitglieder mit Beitragsklasse und Status aktiv, passiv oder Jugend, die im Zeitraum Mitglied sind. Was es für {jahr()} schon gibt, wird nicht noch einmal angelegt.</p>
-        <p><b>{neu().length}</b> neue Beiträge · zusammen <b>{geld(summe())}</b></p>
+        <p class="still-text">Für alle Mitglieder mit Status aktiv, passiv oder Jugend, die im Jahr Mitglied sind: Beitrag laut Klasse (im Eintrittsjahr je nach Klasse anteilig), Aufnahmegebühr im Eintrittsjahr, Bonus für bestellte Zusatzleistungen abzüglich der Gutschriften aus dem Vorjahr. Was es für {jahr()} schon gibt, wird nicht noch einmal angelegt.</p>
+        <p><b>{neu().length}</b> neue Posten · zusammen <b>{geld(summe())}</b>{neu().some((w) => w.art !== 'basis') ? ` (davon Bonus ${geld(neu().filter((w) => w.art === 'bonus').reduce((s, w) => s + Number(w.betrag), 0))}, Aufnahme ${geld(neu().filter((w) => w.art === 'aufnahme').reduce((s, w) => s + Number(w.betrag), 0))})` : ''}</p>
+        <Show when={pruefen().length}><p class="hinweis-kasten">Beitragsklasse prüfen – älter als die Klasse vorsieht: {pruefen().map((x) => `${nameVon(sicht.mitglied?.[x.mitglied.id])} (${x.alter}, ${x.klasse})`).join(', ')}</p></Show>
       </Dialog>
     </Show>
   );
@@ -131,5 +135,46 @@ export function Kassenbericht() {
       )}</For>
       <p class="still-text">Ergebnis {jahr()}: {geld(b().ergebnis)} · steuerbare Umsätze {geld(b().umsatz)} (Vorjahr {geld(b().umsatzVorjahr)}){verein().umsatzsteuer === 'regel' ? ' · regelbesteuert' : ' · Kleinunternehmer'}</p>
     </section>} />
+  );
+}
+
+// ---------- Wettkämpfe: Mitglieder melden, Startgeld mit Vereinsanteil, Antritt, Bonuspunkte, Forderung bei Nichtantritt ----------
+export function Startmeldungen(p: { wettkampf: Zeile }) {
+  const schreiben = () => darf('startmeldung', 'schreiben');
+  const meldungen = () => lebende('startmeldung').filter((x) => x.werte.wettkampf === p.wettkampf.id);
+  const frei = () => { const drin = new Set(meldungen().map((x) => x.werte.mitglied)); return lebende('mitglied').filter((m) => !drin.has(m.id) && m.werte.status !== 'ausgetreten')
+    .map((m) => ({ wert: m.id, titel: nameVon(m) })).sort((a, b) => a.titel.localeCompare(b.titel, 'de')); };
+  const melden = (mid: string) => {
+    const m = sicht.mitglied?.[mid]; const sg = Number(p.wettkampf.werte.startgeld ?? 0);
+    const anteil = vereinsanteil(sg, sicht.beitragsklasse?.[String(m?.werte.beitragsklasse ?? '')]?.werte);
+    ausfuehren({ objekt: 'startmeldung', art: 'anlegen', objektId: neueKennung(), werte: { wettkampf: p.wettkampf.id, mitglied: mid, startgeld: sg, vereinsanteil: anteil, stand: 'gemeldet' } }, `${nameVon(m)} melden`);
+  };
+  const jahr = () => String(p.wettkampf.werte.datum ?? '').slice(0, 4);
+  // angetreten: Bonuspunkte je Start, wenn der Wettkampf eine Leistung nennt – ein Schritt, auch rückgängig
+  const angetreten = (x: Zeile) => ausfuehrenMehrere([
+    { objekt: 'startmeldung', art: 'aendern' as const, objektId: x.id, werte: { stand: 'angetreten' } },
+    ...(p.wettkampf.werte.leistung && !lebende('punkte').some((q) => q.werte.kennung === `start|${x.id}`) ? [{ objekt: 'punkte', art: 'anlegen' as const, objektId: neueKennung(),
+      werte: { mitglied: String(x.werte.mitglied), leistung: String(p.wettkampf.werte.leistung), jahr: jahr(), anzahl: 1, datum: String(p.wettkampf.werte.datum ?? ''), notiz: String(p.wettkampf.werte.name ?? ''), kennung: `start|${x.id}` } }] : []),
+  ], 'Angetreten');
+  // nicht angetreten ohne triftigen Grund: der Vereinsanteil wird zur Forderung (wie ein Beitrag, kommt in Lastschrift oder Mahnung)
+  const nichtAngetreten = (x: Zeile) => ausfuehrenMehrere([
+    { objekt: 'startmeldung', art: 'aendern' as const, objektId: x.id, werte: { stand: 'nicht_angetreten', triftig: false } },
+    ...(Number(x.werte.vereinsanteil) > 0 ? [{ objekt: 'beitrag', art: 'anlegen' as const, objektId: neueKennung(), werte: { mitglied: String(x.werte.mitglied), jahr: jahr(), art: 'startgeld',
+      zeitraum: `Startgeld ${String(p.wettkampf.werte.name ?? '')}`, betrag: Number(x.werte.vereinsanteil), faellig: new Date().toISOString().slice(0, 10), stand: 'offen',
+      zahlart: String(sicht.mitglied?.[String(x.werte.mitglied)]?.werte.zahlart || 'lastschrift'), kennung: `start|${x.id}` } }] : []),
+  ], 'Nicht angetreten');
+  const summe = () => meldungen().reduce((s, x) => s + Number(x.werte.vereinsanteil ?? 0), 0);
+  return (
+    <fieldset>
+      <legend>Startmeldungen<span class="anzahl">{meldungen().length}</span></legend>
+      <p class="still-text">Vereinsanteil zusammen {geld(summe())}</p>
+      <ul class="kontakt-projekte"><For each={meldungen()}>{(x) => (
+        <li><span>{nameVon(sicht.mitglied?.[String(x.werte.mitglied)])} · {geld(Number(x.werte.startgeld ?? 0))} (Verein {geld(Number(x.werte.vereinsanteil ?? 0))}) · {String(x.werte.stand ?? '')}</span>
+          <Show when={schreiben() && x.werte.stand === 'gemeldet'}>
+            <span class="reihe"><button class="knopf klein" onClick={() => angetreten(x)}>angetreten</button><button class="knopf klein still" onClick={() => nichtAngetreten(x)}>nicht angetreten</button></span>
+          </Show></li>
+      )}</For></ul>
+      <Show when={schreiben()}><Auswahlliste titel="Mitglied melden" platzhalter="+ Mitglied melden …" wert={null} optionen={frei()} onWert={(w) => { if (w) melden(w); }} /></Show>
+    </fieldset>
   );
 }

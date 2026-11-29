@@ -15,6 +15,12 @@ export interface Neuigkeit {
 }
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: '2026-11-30-beitragsordnung', zeit: '2026-11-30T01:00', app: 'beitraege', ansicht: 'offen', titel: 'Beitragsordnung: Bonuspunkte, anteiliger Beitrag, Aufnahmegebühr',
+    text: 'Die Sollstellung rechnet jetzt nach der Beitragsordnung: im Eintrittsjahr anteilig ab dem Eintrittsmonat (je Beitragsklasse einstellbar), Aufnahmegebühr im Eintrittsjahr, Bonusbeitrag für bestellte Zusatzleistungen abzüglich der Bonuspunkte aus dem Vorjahr. Fällig darf jetzt auch der 31. sein. Wer älter wird, als die Klasse vorsieht, steht als Hinweis im Fenster der Sollstellung.' },
+  { id: '2026-11-30-wettkaempfe', zeit: '2026-11-30T01:00', app: 'wettkaempfe', ansicht: 'wettkaempfe', titel: 'Neu: Wettkämpfe und Startmeldungen',
+    text: 'Mitglieder in der Karte eines Wettkampfs melden – der Anteil, den der Verein am Startgeld übernimmt, kommt aus der Beitragsklasse. „Angetreten“ schreibt Bonuspunkte gut (wenn der Wettkampf eine Leistung nennt), „nicht angetreten“ macht aus dem Vereinsanteil eine Forderung bei den Beiträgen.' },
+  { id: '2026-11-30-aufnahmeantrag', zeit: '2026-11-30T01:00', app: 'mitglieder', ansicht: 'mitglieder', titel: 'Aufnahmeantrag zum Drucken und Unterschreiben',
+    text: 'In der Karte eines Mitglieds unten „Drucken / PDF – Aufnahmeantrag“: ausgefüllt oder als leeres Formular (Vorlage wählen). Unterschreiben geht in der Vorschau am Handy oder Tablet. Dazu neue Felder: Schule/Ausbildung/Beruf, Erziehungsberechtigte, Satzung erhalten, bestellte Zusatzleistungen.' },
   { id: '2026-11-29-start', zeit: '2026-11-29T23:30', app: 'mitglieder', ansicht: 'mitglieder', titel: 'Die Vereinsverwaltung ist da',
     text: 'Erster Stand: Mitglieder mit Abteilungen und Beitragsklassen, Beiträge mit Sollstellung, Zahlungserinnerung und SEPA-Lastschrift, die Kasse mit Konten, Buchungen nach Sphären, Kassenbericht und Zuwendungsbestätigung. Dazu Adressen und Projekte & Veranstaltungen.' },
 ];

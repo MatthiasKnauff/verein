@@ -7,5 +7,6 @@ import { kasse } from './kasse/beipackzettel';
 import { mitglieder } from './mitglieder/beipackzettel';
 import { projekte } from './projekte/beipackzettel';
 import { verwaltung } from './verwaltung/beipackzettel';
+import { wettkaempfe } from './wettkaempfe/beipackzettel';
 
-export const register = new Modulregister([mitglieder, beitraege, kasse, adressen, projekte, dateien, verwaltung]);
+export const register = new Modulregister([mitglieder, beitraege, kasse, wettkaempfe, adressen, projekte, dateien, verwaltung]);

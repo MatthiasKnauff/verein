@@ -1,7 +1,8 @@
 // Vereinsmodule: Sollstellung, SEPA-Datei, Kassenbericht, Betrag in Worten – rein gerechnet, ohne Datenbank.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sollstellung, teilbetraege, zeitraeume, type Eintrag } from '../src/module/beitraege/soll';
+import { bonusPunkte, klasseZuPruefen, sollstellung, teilbetraege, zeitraeume, type Eintrag } from '../src/module/beitraege/soll';
+import { vereinsanteil } from '../src/module/wettkaempfe/beipackzettel';
 import { glaeubigerIdGueltig, ibanGueltig, lastschriftDatei, pruefen, sepaText } from '../src/module/beitraege/sepa';
 import { GRENZE_VORJAHR, inWorten, kassenbericht } from '../src/module/kasse/rechnen';
 import { register } from '../src/module';
@@ -14,10 +15,11 @@ test('Module des Vereins sind im Register, Ergänzungen am Verein da', () => {
 });
 
 test('Zeiträume und Teilbeträge: Summe bleibt der Jahresbeitrag, Monatsenden stimmen', () => {
-  assert.deepEqual(zeitraeume(2027, 'jaehrlich', 15), [{ name: '2027', anfang: '2027-01-01', ende: '2027-12-31', faellig: '2027-01-15' }]);
+  assert.deepEqual(zeitraeume(2027, 'jaehrlich', 15), [{ name: '2027', anfang: '2027-01-01', ende: '2027-12-31', faellig: '2027-01-15', monate: 12 }]);
   const q = zeitraeume(2028, 'vierteljaehrlich', 31);
   assert.deepEqual(q.map((z) => z.name), ['2028 Q1', '2028 Q2', '2028 Q3', '2028 Q4']);
-  assert.equal(q[0]!.ende, '2028-03-31'); assert.equal(q[0]!.faellig, '2028-01-28', 'Tag höchstens 28');
+  assert.equal(q[0]!.ende, '2028-03-31'); assert.equal(q[0]!.faellig, '2028-01-31', 'fällig am 31.');
+  assert.equal(zeitraeume(2027, 'monatlich', 31)[1]!.faellig, '2027-02-28', 'im Februar der Monatsletzte');
   assert.equal(zeitraeume(2028, 'monatlich')[1]!.ende, '2028-02-29', 'Schaltjahr');
   const t = teilbetraege(100, 12);
   assert.equal(Math.round(t.reduce((s, x) => s + x, 0) * 100) / 100, 100);
@@ -85,4 +87,47 @@ test('Betrag in Worten wie auf der Zuwendungsbestätigung', () => {
   assert.equal(inWorten(150), 'einhundertfünfzig Euro');
   assert.equal(inWorten(1250.5), 'eintausendzweihundertfünfzig Euro fünfzig Cent');
   assert.equal(inWorten(12.01), 'zwölf Euro eins Cent');
+});
+
+test('Beitragsordnung: anteilig ab Eintrittsmonat, Aufnahmegebühr, Bonus mit Gutschrift aus dem Vorjahr', () => {
+  const klassen: Eintrag[] = [{ id: 'erw', werte: { jahresbeitrag: 80, turnus: 'jaehrlich', faellig_tag: 31, aufnahme: 5, anteilig: true } }];
+  const leistungen: Eintrag[] = [
+    { id: 'karte', werte: { art: 'kosten', punkte: 60 } }, { id: 'pass', werte: { art: 'kosten', punkte: 40 } }, { id: 'extra', werte: { art: 'kosten', punkte: 30 } },
+    { id: 'helfen', werte: { art: 'gutschrift', punkte: 20 } }, { id: 'liga', werte: { art: 'gutschrift', punkte: 20, max_jahr: 40 } },
+  ];
+  const punkte: Eintrag[] = [
+    { id: 'p1', werte: { mitglied: 'alt', leistung: 'liga', jahr: '2026', anzahl: 3 } },     // 60 Punkte, aber höchstens 40
+    { id: 'p2', werte: { mitglied: 'alt', leistung: 'helfen', jahr: '2026', anzahl: 1 } },   // 20
+    { id: 'p3', werte: { mitglied: 'alt', leistung: 'helfen', jahr: '2025', anzahl: 5 } },   // anderes Jahr – zählt nicht
+  ];
+  const M: Eintrag[] = [
+    { id: 'neu', werte: { status: 'aktiv', beitragsklasse: 'erw', eintritt: '2027-05-10', zusatzleistungen: 'pass' } },
+    { id: 'alt', werte: { status: 'aktiv', beitragsklasse: 'erw', eintritt: '2015-01-01', zusatzleistungen: 'karte,pass,extra' } },
+  ];
+  const regel = { punktwert: 0.5, hoechst: 100 };
+  const w = sollstellung(2027, M, klassen, [], { leistungen, punkte, regel });
+  const von = (m: string, art: string) => w.find((x) => x.mitglied === m && x.art === art);
+  assert.equal(von('neu', 'basis')!.betrag, 53.33, '8 von 12 Monaten (Mai bis Dezember)');
+  assert.equal(von('neu', 'basis')!.faellig, '2027-01-31');
+  assert.equal(von('neu', 'aufnahme')!.betrag, 5);
+  assert.equal(von('neu', 'bonus')!.betrag, 20, 'Bonus immer ganz: 40 Punkte × 0,50 €');
+  assert.equal(von('alt', 'basis')!.betrag, 80);
+  assert.equal(von('alt', 'aufnahme'), undefined, 'Aufnahmegebühr nur im Eintrittsjahr');
+  assert.deepEqual(bonusPunkte(M[1]!, 2027, leistungen, punkte, 100), { kosten: 100, gutschrift: 60, bonus: 40 }, '130 Punkte gedeckelt auf 100, Gutschrift 40 + 20');
+  assert.equal(von('alt', 'bonus')!.betrag, 20);
+  assert.equal(sollstellung(2027, M, klassen, w.map((x, i) => ({ id: String(i), werte: x })), { leistungen, punkte, regel }).length, 0, 'nichts doppelt');
+  // Gutschrift höher als der Bonus: kein Guthaben, nur null
+  assert.equal(bonusPunkte({ id: 'alt', werte: { zusatzleistungen: 'pass' } }, 2027, leistungen, punkte, 100).bonus, 0);
+});
+
+test('Hinweis: älter als die Klasse vorsieht; Startgeld: Verein übernimmt bis zum Betrag der Klasse', () => {
+  const klassen: Eintrag[] = [{ id: 'jug', werte: { name: 'Jugend', bis_alter: 18 } }];
+  const M: Eintrag[] = [
+    { id: 'a', werte: { status: 'jugend', beitragsklasse: 'jug', geburtsdatum: '2009-03-01' } },   // wird 2027 18 – passt noch
+    { id: 'b', werte: { status: 'jugend', beitragsklasse: 'jug', geburtsdatum: '2008-12-31' } },   // wird 19
+  ];
+  assert.deepEqual(klasseZuPruefen(2027, M, klassen).map((x) => [x.mitglied.id, x.alter]), [['b', 19]]);
+  assert.equal(vereinsanteil(28, { startgeld_max: 25 }), 25);
+  assert.equal(vereinsanteil(18.5, { startgeld_max: 25 }), 18.5);
+  assert.equal(vereinsanteil(28, {}), 0);
 });

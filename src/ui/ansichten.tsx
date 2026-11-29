@@ -1,6 +1,6 @@
 // Ansichten der Module. Die Ansicht eines Objekts kommt von selbst (ObjektAnsicht: Baum, Tabelle, Detailkarte im Rahmen).
 // Hier steht nur, was ein Modul darüber hinaus zeigt – und was es an den Bausteinen über die Stellschrauben einstellt.
-import { Kassenbericht, Lastschriftlauf, sollstellungOeffnen } from './verein';
+import { Kassenbericht, Lastschriftlauf, Startmeldungen, sollstellungOeffnen } from './verein';
 import { MeineUnterschrift } from './baukasten/unterschrift';
 import { HandyGeraete } from './handy';
 import { FeldEingabe } from './baukasten/feld';
@@ -356,6 +356,7 @@ const ANPASSUNG: Record<string, Anpassung> = {
   // Beiträge: Sollstellung eines Jahres; der Lastschriftlauf mit seinen Beiträgen, der SEPA-Datei und dem Buchen
   beitrag: { knoepfe: () => (darf('beitrag', 'schreiben') ? [{ titel: 'Sollstellung …', zeichen: 'kalender', gruppe: 'Beiträge', tun: () => sollstellungOeffnen() }] : []) },
   lastschrift: { kartenZusatz: (z) => <Lastschriftlauf lauf={z} /> },
+  wettkampf: { kartenZusatz: (z) => <Startmeldungen wettkampf={z} /> },
   projekt: {
     kachel: (z) => <ProjektKachel projekt={z} />,   // Projekte als Karten (wie im bisherigen Bauportal)
     kartenZusatz: (z) => <><OrdnerWahl projekt={z} /><Beteiligte projekt={z} /><Mitglieder projekt={z} /></>,

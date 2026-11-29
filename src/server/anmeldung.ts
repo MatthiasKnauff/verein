@@ -98,18 +98,32 @@ export async function ersteinrichtung(db: Db, register: Modulregister, e: Einric
     if (e.musterprojekt === true) {
       const anlegen = (objekt: string, werte: Record<string, unknown>, objektId = randomUUID()) =>
         befehlAusfuehren(db, register, ich, { id: randomUUID(), objekt, art: 'anlegen', objektId, werte, gesehen: ALLES_GESEHEN });
-      // Musterverein zum Ausprobieren: Abteilungen, Beitragsklassen, Mitglieder, ein Konto – alles jederzeit löschbar
-      const fussball = randomUUID(), turnen = randomUUID(), erw = randomUUID(), jug = randomUUID(), fam = randomUUID(), haupt = randomUUID();
-      await anlegen('abteilung', { name: 'Fußball' }, fussball);
-      await anlegen('abteilung', { name: 'Turnen' }, turnen);
-      await anlegen('beitragsklasse', { name: 'Erwachsene', jahresbeitrag: 96, turnus: 'jaehrlich', faellig_tag: 15 }, erw);
-      await anlegen('beitragsklasse', { name: 'Jugend', jahresbeitrag: 48, turnus: 'halbjaehrlich', faellig_tag: 15 }, jug);
-      await anlegen('beitragsklasse', { name: 'Familie', jahresbeitrag: 180, turnus: 'jaehrlich', faellig_tag: 15, notiz: 'Für die ganze Familie – Angehörige ohne eigene Beitragsklasse, Familienmitgliedschaft über das Hauptmitglied.' }, fam);
-      await anlegen('mitglied', { nr: '0001', anrede: 'Frau', vorname: 'Anna', nachname: 'Muster', status: 'aktiv', eintritt: '2015-03-01', abteilungen: turnen, beitragsklasse: fam, zahlart: 'lastschrift',
-        iban: 'DE02120300000000202051', mandat_ref: '0001', mandat_datum: '2015-03-01', strasse: 'Musterweg 1', plz: '45127', ort: 'Essen', notiz: 'Mustermitglied zum Ausprobieren.' }, haupt);
-      await anlegen('mitglied', { nr: '0002', vorname: 'Ben', nachname: 'Muster', status: 'jugend', eintritt: '2019-08-15', abteilungen: fussball, familie: haupt, strasse: 'Musterweg 1', plz: '45127', ort: 'Essen' });
-      await anlegen('mitglied', { nr: '0003', anrede: 'Herr', vorname: 'Emre', nachname: 'Beispiel', status: 'aktiv', eintritt: '2021-01-01', abteilungen: fussball, beitragsklasse: erw, zahlart: 'ueberweisung', ort: 'Bochum' });
-      await anlegen('mitglied', { nr: '0004', vorname: 'Lea', nachname: 'Probe', status: 'jugend', eintritt: '2023-05-10', abteilungen: [fussball, turnen].join(','), beitragsklasse: jug, zahlart: 'lastschrift', ort: 'Essen' });
+      // Musterverein zum Ausprobieren – Beiträge nach einer echten Beitragsordnung (Basisbeitrag je Klasse, Aufnahmegebühr, im
+      // Eintrittsjahr anteilig, Bonuspunkte für Zusatzleistungen und Mitarbeit, Startgeld-Übernahme); alles jederzeit löschbar
+      await befehlAusfuehren(db, register, ich, { id: randomUUID(), objekt: 'buero', art: 'aendern', objektId: BUERO_ID, werte: { punktwert: 0.5, bonus_hoechst: 100, umsatzsteuer: 'klein' }, gesehen: ALLES_GESEHEN });
+      const lauf = randomUUID(), schwimmen = randomUUID(), jug = randomUUID(), stud = randomUUID(), erw = randomUUID(), fam = randomUUID(), haupt = randomUUID();
+      const startpass = randomUUID(), saisonkarte = randomUUID(), helfen = randomUUID(), liga = randomUUID(), uebung = randomUUID();
+      await anlegen('abteilung', { name: 'Laufen' }, lauf);
+      await anlegen('abteilung', { name: 'Schwimmen' }, schwimmen);
+      const klasse = { turnus: 'jaehrlich', faellig_tag: 31, aufnahme: 5, anteilig: true };
+      await anlegen('beitragsklasse', { name: 'Schüler / Jugendliche', jahresbeitrag: 50, bis_alter: 18, startgeld_max: 25, ...klasse, notiz: 'Bis zur Vollendung des 18. Lebensjahres bzw. bis zum Schulabschluss.' }, jug);
+      await anlegen('beitragsklasse', { name: 'Studierende / Azubis', jahresbeitrag: 60, startgeld_max: 25, ...klasse, notiz: 'Bis zum Abschluss des Studiums bzw. der Ausbildung.' }, stud);
+      await anlegen('beitragsklasse', { name: 'Erwachsene', jahresbeitrag: 80, ...klasse }, erw);
+      await anlegen('beitragsklasse', { name: 'Familie', jahresbeitrag: 130, ...klasse, notiz: 'Für die ganze Familie (auch unverheiratete Paare) – Angehörige ohne eigene Klasse, Familienmitgliedschaft über das Hauptmitglied.' }, fam);
+      await anlegen('leistung', { name: 'Saisonkarte Freibad', art: 'kosten', punkte: 60 }, saisonkarte);
+      await anlegen('leistung', { name: 'Startpass', art: 'kosten', punkte: 40, meldefrist: '01.11. des Vorjahres' }, startpass);
+      await anlegen('leistung', { name: 'Übungsleitung je Saison', art: 'gutschrift', punkte: 100 }, uebung);
+      await anlegen('leistung', { name: 'Hilfe bei Vereinsveranstaltungen je Tag', art: 'gutschrift', punkte: 20 }, helfen);
+      await anlegen('leistung', { name: 'Start bei einem Ligawettkampf', art: 'gutschrift', punkte: 20, max_jahr: 40 }, liga);
+      await anlegen('mitglied', { nr: '0001', anrede: 'Frau', vorname: 'Anna', nachname: 'Muster', status: 'aktiv', taetigkeit: 'beruf', eintritt: '2015-03-01', abteilungen: lauf, beitragsklasse: fam, zahlart: 'lastschrift',
+        zusatzleistungen: startpass, iban: 'DE02120300000000202051', mandat_ref: '0001', mandat_datum: '2015-03-01', satzung_erhalten: true, strasse: 'Musterweg 1', plz: '45127', ort: 'Essen', notiz: 'Mustermitglied zum Ausprobieren.' }, haupt);
+      await anlegen('mitglied', { nr: '0002', vorname: 'Ben', nachname: 'Muster', status: 'jugend', taetigkeit: 'schule', geburtsdatum: '2010-05-04', eintritt: '2019-08-15', abteilungen: [lauf, schwimmen].join(','), familie: haupt,
+        zusatzleistungen: saisonkarte, erziehungsberechtigt: 'Anna Muster', strasse: 'Musterweg 1', plz: '45127', ort: 'Essen' });
+      await anlegen('mitglied', { nr: '0003', anrede: 'Herr', vorname: 'Emre', nachname: 'Beispiel', status: 'aktiv', taetigkeit: 'beruf', eintritt: '2021-01-01', abteilungen: lauf, beitragsklasse: erw, zahlart: 'ueberweisung',
+        zusatzleistungen: [saisonkarte, startpass].join(','), ort: 'Bochum' });
+      await anlegen('mitglied', { nr: '0004', vorname: 'Lea', nachname: 'Probe', status: 'jugend', taetigkeit: 'studium', geburtsdatum: '2005-09-10', eintritt: '2026-05-10', abteilungen: schwimmen, beitragsklasse: stud, zahlart: 'lastschrift', ort: 'Essen' });
+      await anlegen('wettkampf', { name: 'Stadtlauf 10 km', datum: '2027-04-18', art: 'lauf', ort: 'Essen', startgeld: 28, meldeschluss: '2027-04-01' });
+      await anlegen('wettkampf', { name: 'Liga, 1. Wettkampf', datum: '2027-05-23', art: 'liga', startgeld: 0, leistung: liga });
       await anlegen('projekt', { name: 'Sommerfest', nummer: 'P-001', status: 'aktiv', art: 'veranstaltung', verantwortlich: haupt, notiz: 'Ein Projekt zum Ausprobieren. Es lässt sich jederzeit löschen.' });
       await anlegen('konto', { name: 'Girokonto', art: 'bank', anfangsbestand: 0 });
       await anlegen('konto', { name: 'Barkasse', art: 'bar', anfangsbestand: 0 });

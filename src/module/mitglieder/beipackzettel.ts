@@ -31,8 +31,10 @@ export const beitragsklasse: ObjektModell = {
       { wert: 'jaehrlich', titel: 'jährlich' }, { wert: 'halbjaehrlich', titel: 'halbjährlich' },
       { wert: 'vierteljaehrlich', titel: 'vierteljährlich' }, { wert: 'monatlich', titel: 'monatlich' },
     ] },
-    { name: 'faellig_tag', titel: 'Fällig am Tag des Zeitraums (1–28)', art: 'zahl', kartenBreite: 3 },
+    { name: 'faellig_tag', titel: 'Fällig am Tag des Zeitraums (1–31, sonst Monatsletzter)', art: 'zahl', kartenBreite: 3 },
     { name: 'aufnahme', titel: 'Aufnahmegebühr in €', art: 'zahl', kartenBreite: 3 },
+    { name: 'anteilig', titel: 'Im Eintrittsjahr anteilig ab dem Eintrittsmonat', art: 'ja_nein', kartenBreite: 3 },
+    { name: 'bis_alter', titel: 'Gilt bis zum Alter (Hinweis bei der Sollstellung)', art: 'zahl', kartenBreite: 3 },
     { name: 'notiz', titel: 'Notiz (z. B. für wen die Klasse gilt)', art: 'langtext' },
   ],
 };
@@ -48,11 +50,18 @@ export const mitglied: ObjektModell = {
     { name: 'vorname', titel: 'Vorname', art: 'text', inListe: true, breite: 140, kartenBreite: 2, gruppe: 'Mitglied' },
     { name: 'nachname', titel: 'Nachname', art: 'text', pflicht: true, inListe: true, breite: 170, kartenBreite: 3, gruppe: 'Mitglied' },
     { name: 'geburtsdatum', titel: 'Geburtsdatum', art: 'datum', spalte: true, kartenBreite: 3, gruppe: 'Mitglied' },
+    { name: 'taetigkeit', titel: 'Schule / Ausbildung / Beruf', art: 'auswahl', spalte: true, kartenBreite: 3, gruppe: 'Mitglied', optionen: [
+      { wert: '', titel: '–' }, { wert: 'schule', titel: 'Schüler:in' }, { wert: 'studium', titel: 'Student:in' }, { wert: 'ausbildung', titel: 'Azubi' }, { wert: 'beruf', titel: 'berufstätig' },
+    ] },
+    { name: 'beruf', titel: 'Beruf', art: 'text', vorschlagen: true, spalte: true, kartenBreite: 3, gruppe: 'Mitglied' },
+    { name: 'erziehungsberechtigt', titel: 'Erziehungsberechtigte (bei Mitgliedern unter 18)', art: 'text', gruppe: 'Mitglied' },
     { name: 'status', titel: 'Status', art: 'auswahl', inListe: true, breite: 120, kartenBreite: 3, gruppe: 'Mitgliedschaft', optionen: [
       { wert: 'aktiv', titel: 'aktiv' }, { wert: 'passiv', titel: 'passiv / fördernd' }, { wert: 'jugend', titel: 'Jugend' },
       { wert: 'ehren', titel: 'Ehrenmitglied' }, { wert: 'ausgetreten', titel: 'ausgetreten' },
     ] },
     { name: 'eintritt', titel: 'Eintritt', art: 'datum', inListe: true, breite: 110, kartenBreite: 3, gruppe: 'Mitgliedschaft' },
+    { name: 'antrag_datum', titel: 'Aufnahmeantrag vom', art: 'datum', spalte: true, kartenBreite: 3, gruppe: 'Mitgliedschaft' },
+    { name: 'satzung_erhalten', titel: 'Satzung und Beitragsordnung erhalten', art: 'ja_nein', kartenBreite: 3, gruppe: 'Mitgliedschaft' },
     { name: 'austritt', titel: 'Austritt zum', art: 'datum', spalte: true, kartenBreite: 3, gruppe: 'Mitgliedschaft' },
     { name: 'austritt_grund', titel: 'Grund des Austritts', art: 'text', vorschlagen: true, kartenBreite: 3, gruppe: 'Mitgliedschaft', wenn: { status: ['ausgetreten'] } },
     { name: 'abteilungen', titel: 'Abteilungen', art: 'mehrfach', ziel: 'abteilung', inListe: true, breite: 180, gruppe: 'Mitgliedschaft' },
@@ -98,6 +107,26 @@ export const mitglieder: Beipackzettel = {
       { id: 'titel', art: 'titel', text: 'Mitgliederliste', unter: '{anzahl} · {filter}' },
       { id: 'liste', art: 'verzeichnis', titel: 'Mitglieder', spalten: ['nr', 'nachname', 'vorname', 'status', 'eintritt', 'strasse', 'plz', 'ort', 'telefon', 'email'] },
     ],
+  }, {
+    // Aufnahmeantrag wie auf Papier: ausgefüllt aus der Karte – oder leer zum Ausfüllen (Vorlage „leer“); unterschreiben in der Vorschau
+    id: 'mitglieder.aufnahme', titel: 'Aufnahmeantrag', objekt: 'mitglied', dateiname: 'Aufnahmeantrag {nachname} {vorname}', fuss: '{buero} · Aufnahmeantrag',
+    vorlageTitel: 'ausgefüllt',
+    bloecke: [
+      { id: 'kopf', art: 'briefkopf' },
+      { id: 'titel', art: 'titel', text: 'Aufnahmeantrag' },
+      { id: 'antrag', art: 'absatz', text: 'Hiermit beantrage ich die Aufnahme in den {buero.name}. Eine Abschrift der Satzung und der gültigen Beitragsordnung habe ich erhalten und zur Kenntnis genommen.' },
+      { id: 'person', art: 'felder', felder: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'] },
+      { id: 'einwilligung', art: 'haken', titel: 'Einwilligungen', felder: ['foto_ok', 'daten_ok'] },
+      { id: 'unterschrift', art: 'unterschriften', parteien: ['Antragsteller:in', 'Erziehungsberechtigte (bei Jugendlichen unter 18 Jahren)'] },
+    ],
+    vorlagen: [{ id: 'leer', titel: 'leer zum Ausfüllen', bloecke: [
+      { id: 'kopf_leer', art: 'briefkopf' },
+      { id: 'titel_leer', art: 'titel', text: 'Aufnahmeantrag' },
+      { id: 'antrag_leer', art: 'absatz', text: 'Hiermit beantrage ich die Aufnahme in den {buero.name}. Eine Abschrift der Satzung und der gültigen Beitragsordnung habe ich erhalten und zur Kenntnis genommen.' },
+      { id: 'person_leer', art: 'felder', felder: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'], linien: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'] },
+      { id: 'einwilligung_leer', art: 'haken', titel: 'Einwilligungen', felder: ['foto_ok', 'daten_ok'] },
+      { id: 'unterschrift_leer', art: 'unterschriften', parteien: ['Antragsteller:in', 'Erziehungsberechtigte (bei Jugendlichen unter 18 Jahren)'] },
+    ] }],
   }],
   ansichten: [
     { id: 'mitglieder', titel: 'Mitglieder', abschnitt: 'Mitglieder', zeichen: 'personen', objekt: 'mitglied',

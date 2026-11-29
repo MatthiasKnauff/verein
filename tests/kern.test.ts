@@ -359,12 +359,12 @@ test('Server: Einrichtungsassistent, Anmeldung, Kennwort, Befehle, gefilterter L
     const cookie = (await ruf('/api/anmelden', { body: { anmeldename: 'mk', kennwort: 'ein-langes-kennwort' } })).cookie!;
     const z = (await ruf('/api/zustand', { cookie })).daten;
     assert.equal(z.benutzer.admin, true);
-    assert.deepEqual(z.module.map((m: any) => m.id), ['mitglieder', 'beitraege', 'kasse', 'adressen', 'projekte', 'dateien', 'verwaltung']);
+    assert.deepEqual(z.module.map((m: any) => m.id), ['mitglieder', 'beitraege', 'kasse', 'wettkaempfe', 'adressen', 'projekte', 'dateien', 'verwaltung']);
     assert.equal(z.rechte.kontakt.loeschen, true);
     const s0 = (await ruf('/api/schnappschuss', { cookie })).daten;
     assert.equal(s0.objekte.buero[0].werte.name, 'GK3');
     // Musterverein: vier Mitglieder, drei Beitragsklassen, zwei Konten
-    assert.deepEqual([s0.objekte.mitglied.length, s0.objekte.beitragsklasse.length, s0.objekte.konto.length], [4, 3, 2]);
+    assert.deepEqual([s0.objekte.mitglied.length, s0.objekte.beitragsklasse.length, s0.objekte.leistung.length, s0.objekte.konto.length], [4, 4, 5, 2]);
 
     // Kollegin anlegen (Befehl) und Kennwort setzen
     const kid = randomUUID();
