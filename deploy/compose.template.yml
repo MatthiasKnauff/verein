@@ -20,6 +20,9 @@ services:
       DRUCKDIENST_URL: http://druckdienst:8000
       KIDIENST_URL: http://kidienst:8000
       DIENST_SCHLUESSEL: ${DB_PASSWORT:-verein}
+      # Notfallzugang bei vergessenen Zugangsdaten – im Stack setzen, einmal starten, wieder entfernen
+      NOTFALL_ANMELDENAME: ${NOTFALL_ANMELDENAME:-}
+      NOTFALL_KENNWORT: ${NOTFALL_KENNWORT:-}
     volumes:
       - daten:/data
 

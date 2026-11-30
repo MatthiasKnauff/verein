@@ -5,12 +5,15 @@ import { register } from '../module';
 import { schemaAnlegen, verbinden, warteAufDb } from './db';
 import { baueServer } from './server';
 import { grundausstattung } from './grundausstattung';
+import { notfallzugang } from './anmeldung';
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const db = verbinden(process.env.DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5433/bp_dev');
 await warteAufDb(db);
 await schemaAnlegen(db, register);
 await grundausstattung(db, register);
+const notfall = await notfallzugang(db, register, process.env.NOTFALL_ANMELDENAME, process.env.NOTFALL_KENNWORT);
+if (notfall) console.warn(notfall);
 const app = await baueServer({
   db,
   register,

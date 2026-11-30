@@ -13,7 +13,7 @@ import { anwenden, gegenbefehl, type Befehl, type Zeile } from '../src/kern/befe
 import { SYSTEM, alsBenutzer, schemaAnlegen, verbinden, type Absender, type Db } from '../src/server/db';
 import { Ablehnung, befehlAusfuehren, befehleSeit, schnappschuss } from '../src/server/protokoll';
 import { festeKennung, grundausstattung } from '../src/server/grundausstattung';
-import { kennwortSetzen, pruefwertUebernehmen } from '../src/server/anmeldung';
+import { anmelden, ersteinrichtung, kennwortSetzen, notfallzugang, pruefwertUebernehmen } from '../src/server/anmeldung';
 import { baueServer } from '../src/server/server';
 import { versionsregelnAnmelden } from '../src/server/versionen';
 import { erinnerungsregelnAnmelden } from '../src/server/erinnerung';
@@ -746,4 +746,19 @@ test('Skizze auf PDF-Seiten: Punkte der Anzeige auf die (auch gedrehte) Seite, F
   const k = strichLinien({ form: 'kreis', farbe: '#111111', punkte: [[0, 0], [10, 20]] }, 1)[0]!;
   assert.equal(k.length, 49); assert.deepEqual(k[0], [10, 10]);
   assert.equal(strichLinien({ form: 'haken', farbe: '#111111', punkte: [[5, 5]] }, 1)[0]!.length, 3);
+});
+
+test('Notfallzugang über Umgebungsvariablen: Kennwort neu, Konto entsperrt oder neu angelegt', async () => {
+  const { db, weg } = await frischeDb();
+  try {
+    await ersteinrichtung(db, register, { name: 'Erika', anmeldename: 'erika', kennwort: 'altes-kennwort-123' });
+    assert.equal(await notfallzugang(db, register, undefined, undefined), null, 'ohne Variablen passiert nichts');
+    assert.match(String(await notfallzugang(db, register, undefined, 'neues-kennwort-123')), /gesetzt/);
+    assert.ok(await anmelden(db, 'erika', 'neues-kennwort-123'), 'die einzige Administrator:in mit neuem Kennwort');
+    assert.equal(await anmelden(db, 'erika', 'altes-kennwort-123'), null);
+    await notfallzugang(db, register, 'Notfall', 'noch-ein-kennwort-1');
+    const n = await anmelden(db, 'notfall', 'noch-ein-kennwort-1');
+    assert.ok(n?.admin, 'neues Konto als Administrator:in');
+    await assert.rejects(notfallzugang(db, register, 'notfall', 'kurz'), 'zu kurzes Kennwort wird abgelehnt');
+  } finally { await weg(); }
 });
