@@ -3,7 +3,7 @@
 # Die Datenbank ist nur für die App erreichbar (kein Port nach außen).
 services:
   app:
-    image: ghcr.io/matthiasknauff/verein:test-826fedf
+    image: ghcr.io/matthiasknauff/verein:test-f4c938f
     container_name: verein-test
     restart: unless-stopped
     depends_on:
@@ -28,7 +28,7 @@ services:
 
   # Dateidienst: die Vereinsablage im eigenen Volume (ab Werk) oder ein Dateiserver über SMB. Nur für die App erreichbar (kein Port nach außen).
   dateidienst:
-    image: ghcr.io/matthiasknauff/verein-dateidienst:test-826fedf
+    image: ghcr.io/matthiasknauff/verein-dateidienst:test-f4c938f
     container_name: verein-test-dateidienst
     restart: unless-stopped
     environment:
@@ -57,7 +57,7 @@ services:
 
   # Druckdienst: macht aus der fertigen Seite das PDF (Chromium ohne Fenster). Nur für die App erreichbar, merkt sich nichts.
   druckdienst:
-    image: ghcr.io/matthiasknauff/verein-druckdienst:test-826fedf
+    image: ghcr.io/matthiasknauff/verein-druckdienst:test-f4c938f
     container_name: verein-test-druckdienst
     restart: unless-stopped
     environment:
@@ -67,7 +67,7 @@ services:
   # KI-Ausgang: die eine Stelle, die mit einer KI spricht (Ollama im Büro oder Anbieter außerhalb). Nur für die App
   # erreichbar, merkt sich nichts. Ohne eingerichtete KI-Anbindung (Verwaltung → KI) geht hier nichts hinaus.
   kidienst:
-    image: ghcr.io/matthiasknauff/verein-kidienst:test-826fedf
+    image: ghcr.io/matthiasknauff/verein-kidienst:test-f4c938f
     container_name: verein-test-kidienst
     restart: unless-stopped
     environment:
