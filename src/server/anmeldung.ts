@@ -111,7 +111,7 @@ export async function ersteinrichtung(db: Db, register: Modulregister, e: Einric
       await anlegen('beitragsklasse', { name: 'Erwachsene', jahresbeitrag: 80, ...klasse }, erw);
       await anlegen('beitragsklasse', { name: 'Familie', jahresbeitrag: 130, ...klasse, notiz: 'Für die ganze Familie (auch unverheiratete Paare) – Angehörige ohne eigene Klasse, Familienmitgliedschaft über das Hauptmitglied.' }, fam);
       await anlegen('leistung', { name: 'Saisonkarte Freibad', art: 'kosten', punkte: 60 }, saisonkarte);
-      await anlegen('leistung', { name: 'Startpass', art: 'kosten', punkte: 40, meldefrist: '01.11. des Vorjahres' }, startpass);
+      await anlegen('leistung', { name: 'Startpass', art: 'kosten', punkte: 40, frist: `${new Date().getFullYear() + 1}-11-01`, notiz: 'Bestellung beim Verband bis zum 01.11. des Vorjahres.' }, startpass);
       await anlegen('leistung', { name: 'Übungsleitung je Saison', art: 'gutschrift', punkte: 100 }, uebung);
       await anlegen('leistung', { name: 'Hilfe bei Vereinsveranstaltungen je Tag', art: 'gutschrift', punkte: 20 }, helfen);
       await anlegen('leistung', { name: 'Start bei einem Ligawettkampf', art: 'gutschrift', punkte: 20, max_jahr: 40 }, liga);

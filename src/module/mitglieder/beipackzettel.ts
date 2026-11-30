@@ -107,26 +107,6 @@ export const mitglieder: Beipackzettel = {
       { id: 'titel', art: 'titel', text: 'Mitgliederliste', unter: '{anzahl} · {filter}' },
       { id: 'liste', art: 'verzeichnis', titel: 'Mitglieder', spalten: ['nr', 'nachname', 'vorname', 'status', 'eintritt', 'strasse', 'plz', 'ort', 'telefon', 'email'] },
     ],
-  }, {
-    // Aufnahmeantrag wie auf Papier: ausgefüllt aus der Karte – oder leer zum Ausfüllen (Vorlage „leer“); unterschreiben in der Vorschau
-    id: 'mitglieder.aufnahme', titel: 'Aufnahmeantrag', objekt: 'mitglied', dateiname: 'Aufnahmeantrag {nachname} {vorname}', fuss: '{buero} · Aufnahmeantrag',
-    vorlageTitel: 'ausgefüllt',
-    bloecke: [
-      { id: 'kopf', art: 'briefkopf' },
-      { id: 'titel', art: 'titel', text: 'Aufnahmeantrag' },
-      { id: 'antrag', art: 'absatz', text: 'Hiermit beantrage ich die Aufnahme in den {buero.name}. Eine Abschrift der Satzung und der gültigen Beitragsordnung habe ich erhalten und zur Kenntnis genommen.' },
-      { id: 'person', art: 'felder', felder: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'] },
-      { id: 'einwilligung', art: 'haken', titel: 'Einwilligungen', felder: ['foto_ok', 'daten_ok'] },
-      { id: 'unterschrift', art: 'unterschriften', parteien: ['Antragsteller:in', 'Erziehungsberechtigte (bei Jugendlichen unter 18 Jahren)'] },
-    ],
-    vorlagen: [{ id: 'leer', titel: 'leer zum Ausfüllen', bloecke: [
-      { id: 'kopf_leer', art: 'briefkopf' },
-      { id: 'titel_leer', art: 'titel', text: 'Aufnahmeantrag' },
-      { id: 'antrag_leer', art: 'absatz', text: 'Hiermit beantrage ich die Aufnahme in den {buero.name}. Eine Abschrift der Satzung und der gültigen Beitragsordnung habe ich erhalten und zur Kenntnis genommen.' },
-      { id: 'person_leer', art: 'felder', felder: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'], linien: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'] },
-      { id: 'einwilligung_leer', art: 'haken', titel: 'Einwilligungen', felder: ['foto_ok', 'daten_ok'] },
-      { id: 'unterschrift_leer', art: 'unterschriften', parteien: ['Antragsteller:in', 'Erziehungsberechtigte (bei Jugendlichen unter 18 Jahren)'] },
-    ] }],
   }],
   ansichten: [
     { id: 'mitglieder', titel: 'Mitglieder', abschnitt: 'Mitglieder', zeichen: 'personen', objekt: 'mitglied',

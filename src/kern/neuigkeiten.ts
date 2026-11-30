@@ -15,6 +15,8 @@ export interface Neuigkeit {
 }
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: '2026-11-30-frist-mandat', zeit: '2026-11-30T19:00', app: 'beitraege', ansicht: 'leistungen', titel: 'Bestellfrist mit Erinnerung, Aufnahmeantrag mit Lastschriftmandat',
+    text: 'Bei einer Zusatzleistung (z. B. Startpass) die nächste Bestellfrist beim Verband eintragen: 14 Tage vorher kommt eine Erinnerung mit allen Mitgliedern, die sie bestellt haben. Der Aufnahmeantrag (jetzt unter den Ausdrucken des Mitglieds bei den Beiträgen) enthält die bestellten Zusatzleistungen und das SEPA-Lastschriftmandat. Datumsangaben aus den Vereinsdaten erscheinen im Ausdruck als TT.MM.JJJJ.' },
   { id: '2026-11-30-beitragsordnung', zeit: '2026-11-30T01:00', app: 'beitraege', ansicht: 'offen', titel: 'Beitragsordnung: Bonuspunkte, anteiliger Beitrag, Aufnahmegebühr',
     text: 'Die Sollstellung rechnet jetzt nach der Beitragsordnung: im Eintrittsjahr anteilig ab dem Eintrittsmonat (je Beitragsklasse einstellbar), Aufnahmegebühr im Eintrittsjahr, Bonusbeitrag für bestellte Zusatzleistungen abzüglich der Bonuspunkte aus dem Vorjahr. Fällig darf jetzt auch der 31. sein. Wer älter wird, als die Klasse vorsieht, steht als Hinweis im Fenster der Sollstellung.' },
   { id: '2026-11-30-wettkaempfe', zeit: '2026-11-30T01:00', app: 'wettkaempfe', ansicht: 'wettkaempfe', titel: 'Neu: Wettkämpfe und Startmeldungen',

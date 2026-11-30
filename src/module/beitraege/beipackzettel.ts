@@ -46,7 +46,8 @@ export const leistung: ObjektModell = {
       { wert: 'kosten', titel: 'Zusatzleistung (kostet Punkte)' }, { wert: 'gutschrift', titel: 'Mitarbeit (bringt Punkte)' }] },
     { name: 'punkte', titel: 'Punkte', art: 'zahl', pflicht: true, inListe: true, breite: 90, kartenBreite: 3 },
     { name: 'max_jahr', titel: 'Höchstens Punkte im Jahr (leer: ohne Grenze)', art: 'zahl', spalte: true, kartenBreite: 3, wenn: { art: ['gutschrift'] } },
-    { name: 'meldefrist', titel: 'Bestellen bis (z. B. 01.11. des Vorjahres)', art: 'text', spalte: true, kartenBreite: 3, wenn: { art: ['kosten'] } },
+    { name: 'frist', titel: 'Nächste Bestellfrist beim Verband (Erinnerung 14 Tage vorher)', art: 'datum', spalte: true, kartenBreite: 3, wenn: { art: ['kosten'] } },
+    { name: 'erinnern', titel: 'Erinnert wird', art: 'verweis', ziel: 'benutzer', verborgen: true },   // wer die Frist gesetzt hat (Regel in server/erinnerung.ts)
     { name: 'notiz', titel: 'Notiz', art: 'langtext' },
   ],
 };
@@ -101,6 +102,33 @@ export const beitraege: Beipackzettel = {
     { name: 'bank', titel: 'Bank', art: 'text', gruppe: 'Bankverbindung' },
   ] }],
   ausdrucke: [{
+    // Aufnahmeantrag wie auf Papier, mit Zusatzleistungen und SEPA-Lastschriftmandat: ausgefüllt aus der Karte – oder leer zum
+    // Ausfüllen (Vorlage „leer“); unterschreiben in der Vorschau. Hier bei den Beiträgen, weil er deren Felder am Mitglied braucht.
+    id: 'beitraege.aufnahme', titel: 'Aufnahmeantrag', objekt: 'mitglied', dateiname: 'Aufnahmeantrag {nachname} {vorname}', fuss: '{buero} · Aufnahmeantrag',
+    vorlageTitel: 'ausgefüllt',
+    bloecke: [
+      { id: 'kopf', art: 'briefkopf' },
+      { id: 'titel', art: 'titel', text: 'Aufnahmeantrag' },
+      { id: 'antrag', art: 'absatz', text: 'Hiermit beantrage ich die Aufnahme als Mitglied in den Verein {buero.name} – eine Abschrift der Satzung und der gültigen Beitragsordnung habe ich erhalten und zur Kenntnis genommen.' },
+      { id: 'person', art: 'felder', felder: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'] },
+      { id: 'zusatz', art: 'felder', felder: ['zusatzleistungen'] },
+      { id: 'mandat', art: 'absatz', text: 'SEPA-Lastschriftmandat: Ich ermächtige den {buero.name}, Zahlungen von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die vom {buero.name} auf mein Konto gezogenen Lastschriften einzulösen. Hinweis: Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen. Gläubiger-Identifikationsnummer: {buero.glaeubiger_id}' },
+      { id: 'konto', art: 'felder', felder: ['kontoinhaber', 'iban', 'bic', 'mandat_ref'] },
+      { id: 'einwilligung', art: 'haken', titel: 'Einwilligungen', felder: ['foto_ok', 'daten_ok'] },
+      { id: 'unterschrift', art: 'unterschriften', parteien: ['Antragsteller:in', 'Erziehungsberechtigte (bei Jugendlichen unter 18 Jahren)'] },
+    ],
+    vorlagen: [{ id: 'leer', titel: 'leer zum Ausfüllen', bloecke: [
+      { id: 'kopf_leer', art: 'briefkopf' },
+      { id: 'titel_leer', art: 'titel', text: 'Aufnahmeantrag' },
+      { id: 'antrag_leer', art: 'absatz', text: 'Hiermit beantrage ich die Aufnahme als Mitglied in den Verein {buero.name} – eine Abschrift der Satzung und der gültigen Beitragsordnung habe ich erhalten und zur Kenntnis genommen.' },
+      { id: 'person_leer', art: 'felder', felder: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'], linien: ['nachname', 'vorname', 'geburtsdatum', 'taetigkeit', 'beruf', 'strasse', 'plz', 'ort', 'email', 'telefon', 'mobil'] },
+      { id: 'zusatz_leer', art: 'felder', felder: ['zusatzleistungen'], linien: ['zusatzleistungen'] },
+      { id: 'mandat_leer', art: 'absatz', text: 'SEPA-Lastschriftmandat: Ich ermächtige den {buero.name}, Zahlungen von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die vom {buero.name} auf mein Konto gezogenen Lastschriften einzulösen. Hinweis: Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen. Gläubiger-Identifikationsnummer: {buero.glaeubiger_id}' },
+      { id: 'konto_leer', art: 'felder', felder: ['kontoinhaber', 'iban', 'bic', 'mandat_ref'], linien: ['kontoinhaber', 'iban', 'bic', 'mandat_ref'] },
+      { id: 'einwilligung_leer', art: 'haken', titel: 'Einwilligungen', felder: ['foto_ok', 'daten_ok'] },
+      { id: 'unterschrift_leer', art: 'unterschriften', parteien: ['Antragsteller:in', 'Erziehungsberechtigte (bei Jugendlichen unter 18 Jahren)'] },
+    ] }],
+  }, {
     id: 'beitraege.mahnung', titel: 'Zahlungserinnerung', objekt: 'beitrag', dateiname: 'Zahlungserinnerung {zeitraum} {mitglied}', fuss: '{buero} · Zahlungserinnerung',
     bloecke: [
       { id: 'kopf', art: 'briefkopf' },

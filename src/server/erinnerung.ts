@@ -1,12 +1,38 @@
-// Erinnerung zur Frist der Bautagebuch-Einträge (module/bautagebuch/erinnerung.ts): Wer eine Frist setzt, wird daran erinnert.
-// Die Erinnerung ist eine Nachricht im Postausgang (Art „Erinnerung“, fällig am Tag der Frist) – die zentrale Versandstelle bündelt
-// und verschickt sie. Ändert sich die Frist oder wird der Eintrag erledigt bzw. gelöscht, ändert sich die wartende Erinnerung mit.
+// Erinnerungen der Module: Wer eine Frist setzt, wird daran erinnert. Die Erinnerung ist eine Nachricht im Postausgang
+// (Art „Erinnerung“, fällig am Tag der Erinnerung) – die zentrale Versandstelle bündelt und verschickt sie. Ändert sich die Frist
+// oder wird die Quelle gelöscht, ändert sich die wartende Erinnerung mit.
 import { randomUUID } from 'node:crypto';
 import type { Befehl } from '../kern/befehl';
 import type { Werte } from '../kern/modell';
+import { regelAnmelden } from './protokoll';
+
+const VORLAUF_TAGE = 14;
+const deutsch = (iso: string) => iso.split('-').reverse().join('.');
+const tageVor = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
 
 export function erinnerungsregelnAnmelden(): void {
-  // Erinnerungen der Module melden sich hier an (regelAnmelden) – im Verein: Fälligkeiten der Beiträge folgen
+  // Bestellfrist einer Zusatzleistung beim Verband (z. B. Startpass bis 01.11. des Vorjahres): 14 Tage vorher eine Erinnerung an
+  // die Person, die die Frist gesetzt hat – mit den Mitgliedern, die die Leistung bestellt haben
+  regelAnmelden('leistung', 'erinnerung', {
+    async vor(c, b, vorher, werte) {
+      if (werte && 'frist' in werte && (b.art === 'anlegen' || werte.frist !== vorher?.frist))
+        werte.erinnern = werte.frist ? String((await c.query('select bp_ich() as ich')).rows[0].ich ?? '') || null : null;
+    },
+    async nach(c, b, vorher, werte) {
+      if (b.art === 'aendern' && !werte) return [];
+      const quelle = `leistung|${b.objektId}`;
+      if (b.art === 'loeschen') return abgleichen(c, b, quelle, null, [], false, null);
+      const e = { ...(vorher as Werte | undefined), ...werte } as Werte;
+      const an = e.frist && e.art === 'kosten' ? await empfaenger(c, e.erinnern, null) : [];
+      const wer = an.length ? (await c.query("select vorname, nachname from o_mitglied where not geloescht and status <> 'ausgetreten' and $1 = any(string_to_array(zusatzleistungen, ',')) order by nachname, vorname", [b.objektId])).rows : [];
+      const soll = an.length ? {
+        betreff: `Frist ${deutsch(String(e.frist))}: ${String(e.name ?? '')} beim Verband bestellen`,
+        text: `Bis zum ${deutsch(String(e.frist))} „${String(e.name ?? '')}“ für ${wer.length} Mitglied${wer.length === 1 ? '' : 'er'} bestellen:\n${wer.map((z) => `– ${[z.vorname, z.nachname].filter(Boolean).join(' ')}`).join('\n') || '– noch niemand'}\n\nDanach in der Bonusleistung die Frist für das nächste Jahr eintragen.`,
+        faellig: tageVor(String(e.frist), VORLAUF_TAGE),
+      } : null;
+      return abgleichen(c, b, quelle, soll, an, b.art === 'anlegen' || 'frist' in (werte ?? {}) || 'erinnern' in (werte ?? {}), null);
+    },
+  });
 }
 
 type Abfrage = { query: (sql: string, werte?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };

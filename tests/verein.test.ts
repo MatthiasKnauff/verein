@@ -131,3 +131,18 @@ test('Hinweis: älter als die Klasse vorsieht; Startgeld: Verein übernimmt bis 
   assert.equal(vereinsanteil(18.5, { startgeld_max: 25 }), 18.5);
   assert.equal(vereinsanteil(28, {}), 0);
 });
+
+test('Ausdrucke: Zuwendungsbestätigung mit Datum der Vereinsdaten als TT.MM.JJJJ, Aufnahmeantrag leer mit Mandat', async () => {
+  const { druckSeite } = await import('../src/kern/druck');
+  const { DRUCKQUELLEN } = await import('../src/module/druckquellen');
+  const text = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const daten = (werte: Record<string, unknown>, quelle?: string) => ({ werte, projekt: '', kinder: () => [], bild: () => '', modell: (o: string) => register.modell(o)!,
+    verweis: (_z: string, i: string) => i, buero: { name: 'Musterverein e.V.', zwecke: 'des Sports', freistellung_datum: '2025-04-01', glaeubiger_id: 'DE98ZZZ09999999999' },
+    berechnet: (b: string) => (quelle && b === 'angaben' ? DRUCKQUELLEN[quelle]!.tabellen(() => [], { id: 'x', werte } as never) : []) });
+  const z = register.ausdrucke.find((a) => a.id === 'kasse.zuwendung')!;
+  const t = text(druckSeite(z, register.modell('buchung')!, daten({ datum: '2027-03-01', betrag: 150, zuwendung: 'geld', spender_anschrift: 'Anna Muster' }, 'kasse.zuwendung') as never, {}));
+  assert.match(t, /vom 01\.04\.2025/); assert.match(t, /einhundertfünfzig Euro/); assert.match(t, /Förderung des Sports/);
+  const a = register.ausdrucke.find((x) => x.id === 'beitraege.aufnahme')!;
+  const l = text(druckSeite(a, register.modell('mitglied')!, daten({}) as never, { 'seite.vorlage': 'leer' }));
+  assert.match(l, /Geburtsdatum/); assert.match(l, /SEPA-Lastschriftmandat/); assert.match(l, /DE98ZZZ09999999999/);
+});

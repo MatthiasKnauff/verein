@@ -11,7 +11,7 @@ import { rolleId } from '../src/kern/rechte';
 import { rollenregelnAnmelden } from '../src/server/bereich';
 import { anwenden, gegenbefehl, type Befehl, type Zeile } from '../src/kern/befehl';
 import { SYSTEM, alsBenutzer, schemaAnlegen, verbinden, type Absender, type Db } from '../src/server/db';
-import { Ablehnung, befehlAusfuehren, befehleSeit, schnappschuss } from '../src/server/protokoll';
+import { ALLES_GESEHEN, Ablehnung, befehlAusfuehren, befehleSeit, schnappschuss } from '../src/server/protokoll';
 import { festeKennung, grundausstattung } from '../src/server/grundausstattung';
 import { anmelden, ersteinrichtung, kennwortSetzen, notfallzugang, pruefwertUebernehmen } from '../src/server/anmeldung';
 import { baueServer } from '../src/server/server';
@@ -760,5 +760,31 @@ test('Notfallzugang über Umgebungsvariablen: Kennwort neu, Konto entsperrt oder
     const n = await anmelden(db, 'notfall', 'noch-ein-kennwort-1');
     assert.ok(n?.admin, 'neues Konto als Administrator:in');
     await assert.rejects(notfallzugang(db, register, 'notfall', 'kurz'), 'zu kurzes Kennwort wird abgelehnt');
+  } finally { await weg(); }
+});
+
+test('Bestellfrist einer Zusatzleistung: Erinnerung 14 Tage vorher mit den Bestellenden, folgt der Frist', async () => {
+  const { db, weg } = await frischeDb();
+  try {
+    const ich = await ersteinrichtung(db, register, { name: 'Erika', anmeldename: 'erika', kennwort: 'ein-langes-kennwort' });
+    const wer = { id: ich.id, name: ich.name };
+    const tu = (objekt: string, art: 'anlegen' | 'aendern' | 'loeschen', objektId: string, werte?: Record<string, unknown>) =>
+      befehlAusfuehren(db, register, wer, { id: randomUUID(), objekt, art, objektId, werte, gesehen: ALLES_GESEHEN });
+    await tu('benutzer', 'aendern', ich.id, { email: 'erika@verein.de' });
+    const pass = randomUUID();
+    await tu('leistung', 'anlegen', pass, { name: 'Startpass', art: 'kosten', punkte: 40 });
+    await tu('mitglied', 'anlegen', randomUUID(), { nachname: 'Muster', vorname: 'Anna', status: 'aktiv', zusatzleistungen: pass });
+    const warten = async () => (await db.query("select an, betreff, text, faellig, stand from o_nachricht where quelle = $1 and not geloescht order by stand", [`leistung|${pass}`])).rows;
+    assert.equal((await warten()).length, 0, 'ohne Frist keine Erinnerung');
+    await tu('leistung', 'aendern', pass, { frist: '2027-11-01' });
+    let n = await warten();
+    assert.equal(n.length, 1);
+    assert.equal(n[0]!.an, 'erika@verein.de'); assert.equal(String(n[0]!.faellig).slice(0, 10), '2027-10-18');
+    assert.match(String(n[0]!.betreff), /01\.11\.2027: Startpass/); assert.match(String(n[0]!.text), /Anna Muster/);
+    await tu('leistung', 'aendern', pass, { frist: '2028-11-01' });
+    n = await warten();
+    assert.deepEqual(n.filter((x) => x.stand === 'wartet').map((x) => String(x.faellig).slice(0, 10)), ['2028-10-18'], 'dieselbe Erinnerung folgt der Frist');
+    await tu('leistung', 'loeschen', pass);
+    assert.equal((await warten()).filter((x) => x.stand === 'wartet').length, 0, 'gelöscht: verworfen');
   } finally { await weg(); }
 });

@@ -59,7 +59,7 @@ export const DRUCKQUELLEN: Record<string, Druckquelle> = {
       const wer = m ? [[m.titel, m.vorname, m.nachname].filter(Boolean).join(' '), m.strasse, [m.plz, m.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')
         : String(e.werte.spender_anschrift ?? '').replace(/\n+/g, ', ');
       const betrag = Number(e.werte.betrag ?? 0);
-      return [{ spalten: [{ titel: 'Angabe' }, { titel: '' }], zeilen: [
+      return [{ spalten: [{ titel: '' }, { titel: '' }], zeilen: [
         { zellen: ['Name und Anschrift des Zuwendenden', wer || '–'] },
         { zellen: [e.werte.zuwendung === 'sach' ? 'Wert der Zuwendung' : 'Betrag der Zuwendung – in Ziffern', geld(betrag)] },
         { zellen: ['– in Buchstaben', inWorten(betrag)] },
@@ -96,7 +96,7 @@ export const kasse: Beipackzettel = {
     bloecke: [
       { id: 'kopf', art: 'briefkopf' },
       { id: 'titel', art: 'titel', text: 'Bestätigung über Zuwendungen', unter: 'im Sinne des § 10b des Einkommensteuergesetzes an eine der in § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes bezeichneten Körperschaften' },
-      { id: 'aussteller', art: 'absatz', text: 'Aussteller (Bezeichnung und Anschrift der steuerbegünstigten Einrichtung): {buero.name}, {buero.strasse}, {buero.plz} {buero.ort}' },
+      { id: 'aussteller', art: 'absatz', text: 'Aussteller (Bezeichnung und Anschrift der steuerbegünstigten Einrichtung): {buero.name}[, {buero.strasse}][, {buero.plz} {buero.ort}]' },
       { id: 'angaben', art: 'berechnet', quelle: 'kasse.zuwendung', titel: '' },
       { id: 'freistellung', art: 'absatz', text: 'Wir sind wegen Förderung {buero.zwecke} nach dem Freistellungsbescheid bzw. nach der Anlage zum Körperschaftsteuerbescheid des Finanzamtes {buero.finanzamt}, StNr. {buero.steuernummer}, vom {buero.freistellung_datum} für den letzten Veranlagungszeitraum {buero.freistellung_zeitraum} nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.' },
       { id: 'verwendung', art: 'absatz', text: 'Es wird bestätigt, dass die Zuwendung nur zur Förderung {buero.zwecke} verwendet wird.' },

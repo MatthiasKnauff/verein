@@ -237,7 +237,10 @@ export function einsetzen(vorlage: string, m: ObjektModell, d: Druckdaten, werte
     if (d.extra && name in d.extra) return d.extra[name]!;
     if (name === 'heute') return new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });   // Datum des Ausdrucks (z. B. im Briefkopf)
     const [ebene, feldname] = name.includes('.') ? name.split('.') as [string, string] : ['', name];
-    if (ebene === 'buero') return String(d.buero[feldname] ?? '');
+    if (ebene === 'buero') {   // Vereinsdaten wie die Felder des Objekts zeigen (Datum als TT.MM.JJJJ, Auswahl als Titel)
+      const v = d.buero[feldname], bf = d.modell('buero')?.felder.find((x) => x.name === feldname);
+      return v == null || v === '' ? '' : bf ? feldtext(bf, v, d.verweis) : String(v);
+    }
     if (ebene === 'eigen') return einsetzen(d.variablen?.[feldname] ?? '', m, { ...d, variablen: {} }, werte);   // eine Ebene tief – keine Schleifen
     const mm = ebene === 'projekt' ? d.modell('projekt') : m, ww = ebene === 'projekt' ? d.projektwerte ?? {} : werte;
     const f = mm?.felder.find((x) => x.name === feldname);
