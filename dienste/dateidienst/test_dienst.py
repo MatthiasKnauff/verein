@@ -1,4 +1,4 @@
-"""Test des Dateidienstes gegen einen kleinen SMB-Server im selben Prozess (impacket)."""
+"""Test des Dateidienstes: Vereinsablage im Volume (lokaler Ordner) und gegen einen kleinen SMB-Server im selben Prozess (impacket)."""
 import io
 import os
 import tempfile
@@ -47,7 +47,36 @@ def docx(absaetze: list[str]) -> bytes:
     return roh.getvalue()
 
 
+def lokal() -> None:
+    """Vereinsablage im Volume: dieselben Zugriffe ohne Dateiserver, alles bleibt unter der Wurzel."""
+    import base64
+    with tempfile.TemporaryDirectory() as wurzel:
+        dienst.WURZEL = wurzel
+        c, k, z = TestClient(dienst.app), {"X-Schluessel": "test"}, {"freigabe": ""}
+        assert c.post("/liste", json={"zugang": z}, headers=k).json()["eintraege"] == [], "leere Ablage"
+        ziel = {"zugang": z, "pfad": "Protokolle/2027", "name": "MV.pdf", "inhalt": base64.b64encode(b"%PDF eins").decode()}
+        assert c.post("/schreiben", json=ziel, headers=k).json() == {"name": "MV.pdf", "groesse": 9}
+        assert c.post("/schreiben", json=ziel, headers=k).json()["name"] == "MV (2).pdf", "nie überschreiben"
+        r = c.post("/liste", json={"zugang": z, "pfad": "Protokolle/2027"}, headers=k).json()["eintraege"]
+        assert [e["name"] for e in r] == ["MV (2).pdf", "MV.pdf"] and r[0]["kennung"] and r[0]["geaendert"].endswith("+00:00"), r
+        assert c.post("/datei", json={"zugang": z, "pfad": "Protokolle/2027/MV.pdf"}, headers=k).content == b"%PDF eins"
+        assert sorted(d["pfad"] for d in c.post("/alle", json={"zugang": z}, headers=k).json()["dateien"]) == ["Protokolle/2027/MV (2).pdf", "Protokolle/2027/MV.pdf"]
+        r = c.post("/schreiben", json={**ziel, "inhalt": base64.b64encode(b"neu").decode(), "papierkorb": "_Papierkorb"}, headers=k)
+        assert r.json()["name"] == "MV.pdf" and os.listdir(f"{wurzel}/_Papierkorb") == ["MV.pdf"], r.text
+        assert c.post("/verschieben", json={"zugang": z, "pfad": "Protokolle/2027/MV (2).pdf", "nach": "Archiv"}, headers=k).json()["name"] == "MV (2).pdf"
+        assert c.post("/liste", json={"zugang": z, "pfad": "gibt/es/nicht"}, headers=k).status_code == 404
+        assert c.post("/liste", json={"zugang": z, "pfad": "../.."}, headers=k).status_code == 400
+        assert c.post("/liste", json={"zugang": {"freigabe": "/etc"}}, headers=k).status_code == 400, "nur unter der Wurzel"
+        assert c.post("/liste", json={"zugang": {"freigabe": wurzel + "/Archiv"}}, headers=k).status_code == 200, "Unterordner der Wurzel geht"
+        from PIL import Image
+        Image.new("RGB", (800, 600), (30, 120, 30)).save(f"{wurzel}/Foto.jpg", "JPEG")
+        r = c.post("/vorschau", json={"zugang": z, "pfad": "Foto.jpg", "breite": 200}, headers=k)
+        assert r.status_code == 200 and Image.open(io.BytesIO(r.content)).size == (200, 150), r.text
+    print("Dateidienst (Volume): alle Prüfungen bestanden")
+
+
 def main() -> None:
+    lokal()
     with tempfile.TemporaryDirectory() as ordner:
         os.makedirs(f"{ordner}/2026-01 Haus A/Pläne")
         open(f"{ordner}/2026-01 Haus A/Pläne/Grundriss EG.pdf", "wb").write(b"%PDF-1.4 " + b"x" * 3_000_000)

@@ -8,8 +8,8 @@ import { FORMEN, FORM_TITEL } from '../../kern/skizze';
 const SKIZZIEREN = ['vorstand', 'uebungsleitung', 'helfer'];
 const rechte = { lesen: ALLE, schreiben: ['vorstand', 'uebungsleitung', 'helfer'], loeschen: ['vorstand', 'uebungsleitung'] };
 
-/** Ein abgelegtes Dokument (PDF, Scan, Foto): Das Original liegt im Projektordner (auf dem Testserver im Speicher des Bauportals),
- *  im Bauportal nur das Vorschaubild. Gehört es zu einem Eintrag (Rechnung, Angebot …), steht der als Bezug dabei. */
+/** Ein abgelegtes Dokument (PDF, Scan, Foto): Das Original liegt im Ordner des Projekts in der Ablage (Vereinsablage im Volume oder
+ *  Dateiserver), in der Datenbank nur das Vorschaubild. Gehört es zu einem Eintrag (Rechnung, Angebot …), steht der als Bezug dabei. */
 export const dokument: ObjektModell = {
   name: 'dokument', titel: 'Dokument', titelMehrzahl: 'Dokumente', anzeigeFeld: 'name', projektFeld: 'projekt', rechte,
   felder: [
@@ -48,20 +48,12 @@ export const skizzenstrich: ObjektModell = {
 // Rollen im Projektordner (Entscheidung 27.11.2026): ab Werk wie im Projektordner A481 des bisherigen Bauportals –
 // „{projekt}“ ist die Projektnummer, mit der dort jeder Hauptordner beginnt. Alle Apps nennen diese Rollen.
 export const ABLAGEROLLEN: Ablagerolle[] = [
-  { id: 'baugenehmigung', titel: 'Baugenehmigung und Bescheide', ordner: '{projekt} 1. Leistungsphasen 1-4/Baugenehmigung' },
-  { id: 'lv', titel: 'Leistungsverzeichnisse je Gewerk', ordner: '{projekt} 2. Ausschreibung/Leistungsverzeichnisse/LV {gewerk}' },
-  { id: 'ausschreibung', titel: 'Ausschreibung (Listen)', ordner: '{projekt} 2. Ausschreibung' },
-  { id: 'angebote', titel: 'Angebote je Gewerk', ordner: '{projekt} 2. Ausschreibung/Angebote/Angebote {gewerk}' },
-  { id: 'vertraege', titel: 'Aufträge und Bauverträge', ordner: '{projekt} 3. Aufträge -Bauverträge' },
-  { id: 'rechnungspruefung', titel: 'Rechnungsprüfung je Firma', ordner: '{projekt} 4. Durchführung/Rechnungsprüfung/{firma}' },
-  { id: 'nachtraege', titel: 'Nachträge je Firma', ordner: '{projekt} 4. Durchführung/Rechnungsprüfung/{firma}/Nachträge' },
-  { id: 'abnahmen', titel: 'Abnahmen und Mängel', ordner: '{projekt} 4. Durchführung/Abnahmen + Mängel' },
-  { id: 'brandschutz', titel: 'Brandschutzunterlagen je Firma', ordner: '{projekt} 4. Durchführung/Brandschutzunterlagen/{firma}' },
-  { id: 'bauzeitenplan', titel: 'Bauzeitenplan', ordner: '{projekt} 4. Durchführung/Bauzeitenplan' },
-  { id: 'protokolle', titel: 'Protokolle', ordner: '{projekt} 5. Protokolle' },
-  { id: 'bautagebuch', titel: 'Bautagebuch', ordner: '{projekt} 8. Fotos + Bautagebuch/Bautagebuch' },
-  { id: 'plaene', titel: 'Pläne', ordner: '{projekt} 9. Pläne' },
-  { id: 'statik', titel: 'Statik und Bescheinigungen', ordner: '{projekt} 10. Statik, Bodengutachten, EnEV/Statik/Bescheinigungen' },
+  { id: 'vertraege', titel: 'Verträge und Genehmigungen', ordner: 'Verträge' },
+  { id: 'rechnungen', titel: 'Rechnungen und Belege', ordner: 'Belege' },
+  { id: 'protokolle', titel: 'Protokolle', ordner: 'Protokolle' },
+  { id: 'schriftverkehr', titel: 'Schriftverkehr', ordner: 'Schriftverkehr' },
+  { id: 'fotos', titel: 'Fotos', ordner: 'Fotos' },
+  { id: 'plaene', titel: 'Pläne und Skizzen', ordner: 'Pläne' },
   { id: 'eingang', titel: 'Sonstiges (Eingang)', ordner: 'Eingang' },
 ];
 
@@ -95,19 +87,19 @@ export const dateien: Beipackzettel = {
   farbe: '#0c9c8c',
   name: 'Pläne und Dateien',
   version: '0.1.0',
-  beschreibung: 'Der Projektordner auf dem Dateiserver: durchblättern, ansehen, herunterladen.',
+  beschreibung: 'Der Ordner jedes Projekts in der Vereinsablage: Dokumente, Belege, Fotos und Pläne ablegen, ansehen und wiederfinden.',
   braucht: ['projekte'],
   objekte: [dokument, ablageregel, ablagewahl, skizzenstrich],
   ablagerollen: ABLAGEROLLEN,
-  // Arten ohne eigene App (Entscheidung E2, 27.11.2026) – „Schaden / Versicherung“ bleibt Sonstiges Dokument mit Ordnerwahl
+  // Dokumentarten des Vereins: beim Ablegen erkannt (Merkmale im Text) und in den passenden Ordner des Projekts vorgeschlagen
   dokumentarten: [
     { art: 'dokument', titel: 'Sonstiges Dokument', rolle: 'eingang', ansichten: ['dateien', 'alle', 'dokumente'], merkmale: [] },
-    { art: 'bescheid', titel: 'Bescheid der Behörde', rolle: 'baugenehmigung',
-      merkmale: ['baugenehmigung', 'gebührenbescheid', 'bescheid', 'zwangsgeld', 'bauzustandsbesichtigung', 'bauaufsicht', 'rechtsbehelfsbelehrung'] },
-    { art: 'protokoll', titel: 'Protokoll', rolle: 'protokolle', merkmale: ['protokoll', 'baubesprechung', 'niederschrift', 'teilnehmer', 'verteiler'] },
-    { art: 'pruefbericht', titel: 'Prüfbericht / Bescheinigung Statik', rolle: 'statik',
-      merkmale: ['prüfbericht', 'standsicherheit', 'stichprobenhafte kontrolle', 'prüfingenieur', 'prüfsachverständig', 'tragwerk'] },
-    { art: 'skizze', titel: 'Skizze / Detail der Firma', rolle: 'plaene', merkmale: ['skizze', '\\bdetail\\b', 'werkplan', 'montageplan', 'maßstab'] },
+    { art: 'vertrag', titel: 'Vertrag / Genehmigung', rolle: 'vertraege',
+      merkmale: ['vertrag', 'vereinbarung', 'genehmigung', 'erlaubnis', 'bescheid', 'mietvertrag', 'nutzungsvertrag', 'versicherungsschein'] },
+    { art: 'beleg', titel: 'Rechnung / Beleg', rolle: 'rechnungen', merkmale: ['rechnung', 'quittung', 'kassenbon', 'beleg', 'rechnungsnummer', 'zahlbar bis', 'ust-id', 'mwst'] },
+    { art: 'protokoll', titel: 'Protokoll', rolle: 'protokolle', merkmale: ['protokoll', 'niederschrift', 'tagesordnung', 'top \\d', 'beschluss', 'anwesend', 'versammlung'] },
+    { art: 'brief', titel: 'Schriftverkehr', rolle: 'schriftverkehr', merkmale: ['sehr geehrte', 'mit freundlichen grüßen', 'ihr schreiben', 'betreff'] },
+    { art: 'skizze', titel: 'Plan / Skizze', rolle: 'plaene', merkmale: ['skizze', 'lageplan', 'grundriss', 'streckenplan', 'maßstab'] },
   ],
   ansichten: [
     { id: 'dateien', titel: 'Ordner', abschnitt: 'Dateien', zeichen: 'dateien', brauchtProjekt: true },

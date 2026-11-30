@@ -11,7 +11,7 @@ Diese Datei gilt für jede Sitzung und jedes Werkzeug, das an diesem Code arbeit
 - **Geschwindigkeit:** höchstens 50 ms je Klick – als Grenze in den Tests.
 - **Nie zu viele Meldungen:** Erinnerungen und Systemmails laufen über die eine zentrale Stelle, gebündelt und zurückhaltend voreingestellt.
 - **Datenschutz zuerst:** Alles, was an eine KI geht, läuft über den KI-Ausgang (Anonymisierung, Protokoll, Kostendeckel). KI schlägt vor, der Mensch bestätigt.
-- **Dateiablage:** Originale bleiben im Dateisystem, in der Datenbank höchstens Vorschaubilder. Der Testserver darf die Ablage nur lesen.
+- **Dateiablage:** Originale bleiben im Dateisystem, in der Datenbank höchstens Vorschaubilder. Standard ist die Vereinsablage im Docker-Volume (`<VOLUME_NAME>-ablage`, entschieden 30.11.2026); ein Dateiserver (SMB) ist wahlweise unter Verwaltung → Ablage. Der Testserver darf nur einen Dateiserver nicht beschreiben – die eigene Ablage schon.
 - **Mocks/Entwürfe hell**; offene Entscheidungen rot, entschiedene grün.
 
 ## Architektur (Kurzfassung)

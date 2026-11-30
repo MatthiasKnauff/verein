@@ -18,7 +18,8 @@ import { baueServer } from '../src/server/server';
 import { versionsregelnAnmelden } from '../src/server/versionen';
 import { erinnerungsregelnAnmelden } from '../src/server/erinnerung';
 import { postfachregelnAnmelden } from '../src/server/postfach';
-import { geheimnisLesen, geheimnisSetzen } from '../src/server/ablage';
+import { ablageHindernis, ablageregelnAnmelden, aufDateiserver, geheimnisLesen, geheimnisSetzen } from '../src/server/ablage';
+import { ABLAGE_ID } from '../src/module/verwaltung/beipackzettel';
 import { kiText } from '../src/server/ki';
 import { aufbauText } from '../src/server/aufbau';
 // @ts-expect-error – Werkzeug in reinem JavaScript
@@ -33,6 +34,7 @@ process.env.DATEN_PFAD = mkdtempSync(path.join(tmpdir(), 'bp-daten-'));
 
 versionsregelnAnmelden(register);
 erinnerungsregelnAnmelden();
+ablageregelnAnmelden();
 rollenregelnAnmelden();
 postfachregelnAnmelden();
 
@@ -786,5 +788,20 @@ test('Bestellfrist einer Zusatzleistung: Erinnerung 14 Tage vorher mit den Beste
     assert.deepEqual(n.filter((x) => x.stand === 'wartet').map((x) => String(x.faellig).slice(0, 10)), ['2028-10-18'], 'dieselbe Erinnerung folgt der Frist');
     await tu('leistung', 'loeschen', pass);
     assert.equal((await warten()).filter((x) => x.stand === 'wartet').length, 0, 'gelöscht: verworfen');
+  } finally { await weg(); }
+});
+
+test('Vereinsablage: neues Projekt bekommt einen Ordner, Ablage im Volume auch auf dem Testserver, Dateiserver dort nur lesen', async () => {
+  const { db, weg } = await frischeDb();
+  try {
+    const ich = await ersteinrichtung(db, register, { name: 'Erika', anmeldename: 'erika', kennwort: 'ein-langes-kennwort' });
+    const id = randomUUID();
+    await befehlAusfuehren(db, register, { id: ich.id, name: ich.name }, { id: randomUUID(), objekt: 'projekt', art: 'anlegen', objektId: id, werte: { name: 'Sommerfest: 2027', nummer: 'P-001' }, gesehen: ALLES_GESEHEN });
+    assert.equal((await db.query('select ordner from o_projekt where id = $1', [id])).rows[0].ordner, 'Projekte/P-001 Sommerfest- 2027');
+    assert.equal(await ablageHindernis(db, 'test', 'Projekte/P-001'), null, 'Volume: auch der Testserver legt ab');
+    await befehlAusfuehren(db, register, { id: ich.id, name: ich.name }, { id: randomUUID(), objekt: 'ablage', art: 'aendern', objektId: ABLAGE_ID, werte: { freigabe: '//nas/verein' }, gesehen: ALLES_GESEHEN });
+    assert.match(String(await ablageHindernis(db, 'test', 'Projekte/P-001')), /nur lesen/);
+    assert.equal(await ablageHindernis(db, 'prod', 'Projekte/P-001'), null);
+    assert.ok(aufDateiserver('//nas/verein') && !aufDateiserver('') && !aufDateiserver('/ablage/x'));
   } finally { await weg(); }
 });

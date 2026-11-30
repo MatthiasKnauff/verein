@@ -8,7 +8,7 @@ import type { Rechte } from '../../kern/rechte';
 
 export interface Benutzer { id: string; name: string; anmeldename: string; rolle: string; admin: boolean }   // rolle: Kennung des Objekts „rolle“
 export interface Zustand {
-  version: string; umgebung: string; kennung: string; eingerichtet: boolean;
+  version: string; umgebung: string; kennung: string; eingerichtet: boolean; ablageNurLesen?: boolean;
   benutzer: Benutzer | null; module: Beipackzettel[];
   rechte?: Rechte; projekte?: string[]; sichtKennung?: string;
 }

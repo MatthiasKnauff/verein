@@ -1,7 +1,9 @@
-"""Dateidienst des Bauportals.
+"""Dateidienst der Vereinsverwaltung.
 
-Liest die Ablage auf dem Dateiserver über SMB und legt neue Dateien dort ab (nie über eine vorhandene). Der Dienst merkt sich nichts: Das Bauportal schickt bei jedem
-Aufruf die Zugangsdaten mit (dort liegen sie verschlüsselt) und einen Pfad innerhalb der Freigabe.
+Liest die Ablage und legt neue Dateien dort ab (nie über eine vorhandene). Die Ablage ist entweder die Vereinsablage im eigenen
+Volume des Dienstes (Freigabe leer oder ein Pfad wie /ablage – ab Werk) oder eine Freigabe auf einem Dateiserver über SMB
+(\\server\freigabe). Der Dienst merkt sich nichts: Die Vereinsverwaltung schickt bei jedem Aufruf die Zugangsdaten mit (dort liegen
+sie verschlüsselt) und einen Pfad innerhalb der Ablage.
 Erreichbar ist der Dienst nur im Docker-Netz und nur mit dem gemeinsamen Schlüssel.
 """
 import base64
@@ -19,7 +21,11 @@ from pydantic import BaseModel
 from smbprotocol.exceptions import SMBException, SMBOSError
 
 SCHLUESSEL = os.environ.get("DIENST_SCHLUESSEL", "")
-app = FastAPI(title="Bauportal Dateidienst", docs_url=None, redoc_url=None)
+app = FastAPI(title="Dateidienst", docs_url=None, redoc_url=None)
+
+# Vereinsablage im Volume des Dienstes: hierunter liegt alles, wenn keine SMB-Freigabe eingerichtet ist
+WURZEL = os.environ.get("ABLAGE_WURZEL", "/ablage")
+LOKAL = {"lokal": True}
 
 
 class Zugang(BaseModel):
@@ -57,9 +63,16 @@ _angemeldet: dict[tuple[str, int], tuple[str, str]] = {}
 
 
 def _ziel(z: Zugang) -> tuple[dict, str]:
-    """Zerlegt die Freigabe in Verbindung (Server, Port, Anmeldung) und UNC-Wurzel.
+    """Ablage im Volume (Freigabe leer oder ein Pfad wie /ablage) – oder: zerlegt die Freigabe in Verbindung (Server, Port,
+    Anmeldung) und UNC-Wurzel.
     Die Anmeldung geht bei jedem Zugriff mit – so meldet smbclient sich von selbst neu an, wenn der Dateiserver
     die Verbindung getrennt hat (Neustart, Leerlauf). Ohne sie versuchte es das ohne Kennwort und scheiterte."""
+    if not z.freigabe.strip() or (z.freigabe.strip().startswith("/") and not z.freigabe.strip().startswith("//")):
+        wurzel = os.path.realpath(z.freigabe.strip() or WURZEL)
+        if not (wurzel + "/").startswith(os.path.realpath(WURZEL) + "/"):
+            raise Fehler(f"Die Ablage im Volume liegt unter {WURZEL}")
+        os.makedirs(wurzel, exist_ok=True)
+        return LOKAL, wurzel
     m = re.fullmatch(r"[\\/]{2}([^\\/:]+)(?::(\d+))?[\\/]+(.+?)[\\/]*", z.freigabe.strip())
     if not m:
         raise Fehler(r"Die Freigabe muss so aussehen: \\server\freigabe")
@@ -80,11 +93,52 @@ def _pfad(wurzel: str, pfad: str) -> str:
     teile = [t for t in re.split(r"[\\/]+", pfad) if t]
     if any(t in (".", "..") or re.search(r'[<>:"|?*\x00-\x1f]', t) for t in teile):
         raise Fehler("Ungültiger Pfad")
-    return "\\".join([wurzel, *teile])
+    return "/".join([wurzel, *teile]) if wurzel.startswith("/") else "\\".join([wurzel, *teile])
+
+
+# Zugriffe: dieselben fünf für Volume und Dateiserver – der Rest des Dienstes kennt den Unterschied nicht
+def _liste(v: dict, pfad: str) -> list[dict]:
+    """Einträge eines Ordners: name, ordner, groesse, geaendert, kennung (bleibt beim Umbenennen und Verschieben gleich)."""
+    aus = []
+    if v is LOKAL:
+        for e in os.scandir(pfad):
+            st = e.stat(follow_symlinks=False)
+            ordner = e.is_dir(follow_symlinks=False)
+            aus.append({"name": e.name, "ordner": ordner, "groesse": 0 if ordner else st.st_size, "geaendert": _zeit(st.st_mtime), "kennung": str(st.st_ino)})
+        return aus
+    for e in smbclient.scandir(pfad, **v):
+        i = e.smb_info   # kommt mit der Ordnerliste – keine weitere Anfrage je Datei
+        ordner = bool(i.file_attributes & 0x10)
+        aus.append({"name": e.name, "ordner": ordner, "groesse": 0 if ordner else i.end_of_file,
+                    "geaendert": i.last_write_time.isoformat(timespec="seconds"), "kennung": str(i.file_id or "")})
+    return aus
+
+
+def _stat(v: dict, pfad: str):
+    return os.stat(pfad) if v is LOKAL else smbclient.stat(pfad, **v)
+
+
+def _oeffne(v: dict, pfad: str, mode: str):
+    """rb: lesen, auch wenn jemand die Datei gerade offen hat; xb: nur neu anlegen, nie überschreiben."""
+    if v is LOKAL:
+        return open(pfad, mode)
+    return smbclient.open_file(pfad, mode=mode, share_access="rwd", **v) if mode == "rb" else smbclient.open_file(pfad, mode=mode, **v)
+
+
+def _mkdir(v: dict, pfad: str) -> None:
+    os.mkdir(pfad) if v is LOKAL else smbclient.mkdir(pfad, **v)
+
+
+def _loesche(v: dict, pfad: str) -> None:
+    os.remove(pfad) if v is LOKAL else smbclient.remove(pfad, **v)
 
 
 def _deute(e: Exception) -> Fehler:
     text = str(e)
+    if isinstance(e, FileNotFoundError):
+        return Fehler("Den Ordner oder die Datei gibt es in der Ablage nicht", 404)
+    if isinstance(e, PermissionError):
+        return Fehler("Kein Zugriff auf diesen Ordner der Ablage", 403)
     if isinstance(e, SMBOSError):
         if e.errno == 2 or "NOT_FOUND" in text or "NO_SUCH_FILE" in text:
             return Fehler("Den Ordner oder die Datei gibt es auf dem Dateiserver nicht", 404)
@@ -123,13 +177,10 @@ def liste(a: Anfrage, x_schluessel: str | None = Header(default=None)):
     try:
         v, wurzel = _ziel(a.zugang)
         eintraege = []
-        for e in smbclient.scandir(_pfad(wurzel, a.pfad), **v):
-            if e.name.startswith(("~$", ".")) or e.name in _UNSICHTBAR:
+        for e in _liste(v, _pfad(wurzel, a.pfad)):
+            if e["name"].startswith(("~$", ".")) or e["name"] in _UNSICHTBAR:
                 continue
-            i = e.smb_info   # kommt mit der Ordnerliste – keine weitere Anfrage je Datei
-            ordner = bool(i.file_attributes & 0x10)
-            eintraege.append({"name": e.name, "ordner": ordner, "groesse": 0 if ordner else i.end_of_file,
-                              "geaendert": i.last_write_time.isoformat(timespec="seconds"), "kennung": str(i.file_id or "")})
+            eintraege.append(e)
         eintraege.sort(key=lambda x: (not x["ordner"], x["name"].lower()))
         return {"eintraege": eintraege}
     except Fehler:
@@ -148,17 +199,17 @@ def alle(a: Anfrage, x_schluessel: str | None = Header(default=None)):
         dateien, offen, abgeschnitten = [], [""], False
         while offen and not abgeschnitten:
             rel = offen.pop()
-            for e in smbclient.scandir(_pfad(wurzel, "/".join(t for t in (a.pfad, rel) if t)), **v):
-                if e.name.startswith(("~$", ".")) or e.name in _UNSICHTBAR:
+            for e in _liste(v, _pfad(wurzel, "/".join(t for t in (a.pfad, rel) if t))):
+                if e["name"].startswith(("~$", ".")) or e["name"] in _UNSICHTBAR:
                     continue
-                i, pfad = e.smb_info, f"{rel}/{e.name}" if rel else e.name
-                if i.file_attributes & 0x10:
+                pfad = f"{rel}/{e['name']}" if rel else e["name"]
+                if e["ordner"]:
                     offen.append(pfad)
                 elif len(dateien) >= 20000:
                     abgeschnitten = True
                     break
                 else:
-                    dateien.append({"pfad": pfad, "groesse": i.end_of_file, "geaendert": i.last_write_time.isoformat(timespec="seconds")})
+                    dateien.append({"pfad": pfad, "groesse": e["groesse"], "geaendert": e["geaendert"]})
         return {"dateien": dateien, "abgeschnitten": abgeschnitten}
     except Fehler:
         raise
@@ -173,8 +224,8 @@ def datei(a: Anfrage, x_schluessel: str | None = Header(default=None)):
     try:
         v, wurzel = _ziel(a.zugang)
         pfad = _pfad(wurzel, a.pfad)
-        s = smbclient.stat(pfad, **v)
-        f = smbclient.open_file(pfad, mode="rb", share_access="rwd", **v)
+        s = _stat(v, pfad)
+        f = _oeffne(v, pfad, "rb")
     except Fehler:
         raise
     except Exception as e:  # noqa: BLE001
@@ -243,9 +294,9 @@ def vorschau(a: Vorschau, x_schluessel: str | None = Header(default=None)):
     try:
         v, wurzel = _ziel(a.zugang)
         pfad = _pfad(wurzel, a.pfad)
-        if smbclient.stat(pfad, **v).st_size > VORSCHAU_GRENZE:
+        if _stat(v, pfad).st_size > VORSCHAU_GRENZE:
             raise Fehler("Die Datei ist für ein Vorschaubild zu groß", 413)
-        with smbclient.open_file(pfad, mode="rb", share_access="rwd", **v) as f:
+        with _oeffne(v, pfad, "rb") as f:
             daten = f.read()
     except Fehler:
         raise
@@ -488,10 +539,10 @@ def _ordner_anlegen(v: dict, wurzel: str, pfad: str) -> None:
     """Ordner Stufe für Stufe anlegen; was es schon gibt, bleibt."""
     stufe = wurzel
     for teil in [t for t in re.split(r"[\\/]+", pfad) if t]:
-        stufe = f"{stufe}\\{teil}"
+        stufe = _pfad(stufe, teil)
         try:
-            smbclient.mkdir(stufe, **v)
-        except SMBOSError as e:
+            _mkdir(v, stufe)
+        except OSError as e:   # SMBOSError ist auch ein OSError
             if e.errno != 17 and "NAME_COLLISION" not in str(e):
                 raise
 
@@ -504,10 +555,10 @@ def _neu_schreiben(v: dict, ordner: str, name: str, daten: bytes) -> str:
     for n in range(1, 1000):
         neu = name if n == 1 else f"{stamm} ({n}){punkt}{endung}"
         try:
-            with smbclient.open_file(_pfad(ordner, neu), mode="xb", **v) as f:   # x = nur anlegen, nie überschreiben
+            with _oeffne(v, _pfad(ordner, neu), "xb") as f:   # x = nur anlegen, nie überschreiben
                 f.write(daten)
             return neu
-        except SMBOSError as e:
+        except OSError as e:
             if e.errno != 17 and "NAME_COLLISION" not in str(e):
                 raise
     raise Fehler("Für diese Datei ließ sich kein freier Name finden", 409)
@@ -517,12 +568,12 @@ def _verschiebe(v: dict, wurzel: str, quelle: str, nach: str) -> str:
     """Datei (voller Pfad) in einen Ordner der Freigabe verschieben, höchstens 40 MB: kopieren und dann löschen statt
     Umbenennen – geht auf jedem Dateiserver, auch über Freigabe-Grenzen. Gibt den Namen am Ziel zurück."""
     _ordner_anlegen(v, wurzel, nach)
-    if smbclient.stat(quelle, **v).st_size > LESEN_GRENZE:
+    if _stat(v, quelle).st_size > LESEN_GRENZE:
         raise Fehler("Die Datei ist größer als 40 MB", 413)
-    with smbclient.open_file(quelle, mode="rb", share_access="r", **v) as f:
+    with _oeffne(v, quelle, "rb") as f:
         daten = f.read()
     neu = _neu_schreiben(v, _pfad(wurzel, nach), re.split(r"[\\/]+", quelle)[-1], daten)
-    smbclient.remove(quelle, **v)
+    _loesche(v, quelle)
     return neu
 
 
@@ -562,7 +613,7 @@ def schreiben(a: Ablegen, x_schluessel: str | None = Header(default=None)):
         if a.papierkorb is not None:
             try:
                 _verschiebe(v, wurzel, alt, a.papierkorb)
-            except SMBOSError as e:
+            except OSError as e:
                 if e.errno != 2 and "NO_SUCH_FILE" not in str(e) and "OBJECT_NAME_NOT_FOUND" not in str(e):
                     raise
         return {"name": _neu_schreiben(v, ordner, a.name, daten), "groesse": len(daten)}

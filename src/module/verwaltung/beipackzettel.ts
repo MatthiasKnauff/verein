@@ -104,10 +104,10 @@ export const ablage: ObjektModell = {
   einzeln: ABLAGE_ID,
   rechte: { lesen: [], schreiben: [], loeschen: [] },
   felder: [
-    { name: 'freigabe', titel: 'Freigabe, z. B. \\\\server\\projekte', art: 'text', gruppe: 'Dateiserver' },
+    { name: 'freigabe', titel: 'Freigabe auf einem Dateiserver, z. B. \\\\nas\\verein (leer: Vereinsablage in der Software)', art: 'text', gruppe: 'Dateiserver' },
     { name: 'benutzer', titel: 'Benutzer auf dem Dateiserver', art: 'text', gruppe: 'Dateiserver' },
     { name: 'domaene', titel: 'Domäne (meist leer)', art: 'text', gruppe: 'Dateiserver' },
-    { name: 'eingang', titel: 'Eingangsordner für Scans (Pfad in der Freigabe, z. B. _Eingang/Kopierer)', art: 'text', gruppe: 'Eingangsordner' },
+    { name: 'eingang', titel: 'Eingangsordner für Scans (Pfad in der Ablage, leer: Eingang)', art: 'text', gruppe: 'Eingangsordner' },
     { name: 'eingang_fertig', titel: 'Unterordner für verarbeitete Scans (leer: „verarbeitet“)', art: 'text', gruppe: 'Eingangsordner' },
   ],
 };

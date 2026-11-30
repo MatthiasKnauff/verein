@@ -64,7 +64,7 @@ export function Ansehen() {
   };
   // „In den Plan übernehmen“ (E3): das PDF mit den Kommentaren neben den Plan im Projektordner – nur für Dateien dort
   const planPfad = () => { const z = skizze()?.ziel ?? ''; return z.startsWith('datei:') && !z.startsWith('datei:dokument/') ? z.slice(6) : ''; };
-  const test = () => zustand()?.umgebung === 'test';
+  const test = () => !!zustand()?.ablageNurLesen;   // Testserver mit Dateiserver: nichts ablegen (die Vereinsablage im Volume darf er)
   const [laeuft, setLaeuft] = createSignal(false);
   const uebernehmen = async () => {
     const s = skizze(), b = pdf(); if (!s || !b) return;

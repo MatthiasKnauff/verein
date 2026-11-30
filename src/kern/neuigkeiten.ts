@@ -15,6 +15,8 @@ export interface Neuigkeit {
 }
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: '2026-11-30-vereinsablage', zeit: '2026-11-30T20:00', app: 'dateien', titel: 'Vereinsablage ohne Dateiserver',
+    text: 'Dokumente liegen jetzt in der eigenen Ablage der Vereinssoftware – kein Dateiserver nötig. Jedes neue Projekt bzw. jede Veranstaltung bekommt den Ordner „Projekte/<Nummer Name>“ von selbst. Wer doch einen Dateiserver hat, trägt ihn unter Verwaltung → Ablage ein.' },
   { id: '2026-11-30-frist-mandat', zeit: '2026-11-30T19:00', app: 'beitraege', ansicht: 'leistungen', titel: 'Bestellfrist mit Erinnerung, Aufnahmeantrag mit Lastschriftmandat',
     text: 'Bei einer Zusatzleistung (z. B. Startpass) die nächste Bestellfrist beim Verband eintragen: 14 Tage vorher kommt eine Erinnerung mit allen Mitgliedern, die sie bestellt haben. Der Aufnahmeantrag (jetzt unter den Ausdrucken des Mitglieds bei den Beiträgen) enthält die bestellten Zusatzleistungen und das SEPA-Lastschriftmandat. Datumsangaben aus den Vereinsdaten erscheinen im Ausdruck als TT.MM.JJJJ.' },
   { id: '2026-11-30-beitragsordnung', zeit: '2026-11-30T01:00', app: 'beitraege', ansicht: 'offen', titel: 'Beitragsordnung: Bonuspunkte, anteiliger Beitrag, Aufnahmegebühr',

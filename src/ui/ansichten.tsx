@@ -219,7 +219,7 @@ function OrdnerWahl(p: { projekt: Zeile }) {
   const [offen, setOffen] = createSignal(false);
   return (
     <Show when={darf('projekt', 'schreiben')}>
-      <div><button class="knopf" onClick={() => setOffen(true)}>Ordner auf dem Dateiserver wählen …</button></div>
+      <div><button class="knopf" onClick={() => setOffen(true)}>Ordner in der Ablage wählen …</button></div>
       <Show when={offen()}>
         <OrdnerFenster start={String(p.projekt.werte.ordner ?? '')} onZu={() => setOffen(false)}
           onWahl={(pfad) => { setOffen(false); ausfuehren({ objekt: 'projekt', art: 'aendern', objektId: p.projekt.id, werte: { ordner: pfad } }, `Ordner von „${p.projekt.werte.name}“ zuordnen`); }} />
@@ -232,24 +232,25 @@ function OrdnerWahl(p: { projekt: Zeile }) {
 function AblageVerbindung() {
   const m = () => modell('ablage');
   const z = () => sicht.ablage?.[m().einzeln!];
-  const [lage, setLage] = createSignal<{ eingerichtet: boolean; kennwortGesetzt: boolean; nurLesen: boolean } | null>(null);
+  const [lage, setLage] = createSignal<{ eingerichtet: boolean; dateiserver: boolean; kennwortGesetzt: boolean; nurLesen: boolean } | null>(null);
   const [ergebnis, setErgebnis] = createSignal<{ gut: boolean; text: string } | null>(null);
   const [kennwort, setKennwort] = createSignal(false);
-  const holeLage = () => ruf<{ eingerichtet: boolean; kennwortGesetzt: boolean; nurLesen: boolean }>('/api/ablage/zustand').then(setLage, () => undefined);
+  const holeLage = () => ruf<{ eingerichtet: boolean; dateiserver: boolean; kennwortGesetzt: boolean; nurLesen: boolean }>('/api/ablage/zustand').then(setLage, () => undefined);
   void holeLage();
   const pruefen = async () => {
     setErgebnis({ gut: true, text: 'Verbindung wird geprüft …' });
-    try { const r = await ruf<{ ordner: number; dateien: number }>('/api/ablage/pruefen', {}); setErgebnis({ gut: true, text: `Verbindung steht. In der Freigabe liegen ${r.ordner} Ordner und ${r.dateien} Dateien.` }); }
+    try { const r = await ruf<{ ordner: number; dateien: number }>('/api/ablage/pruefen', {}); setErgebnis({ gut: true, text: `Verbindung steht. In der Ablage liegen ${r.ordner} Ordner und ${r.dateien} Dateien.` }); }
     catch (e) { setErgebnis({ gut: false, text: (e as Error).message }); }
   };
   return (
     <Rahmen schluessel="verwaltung.ablage" inhalt={<section class="blatt frei"><Show when={z()} fallback={<p class="still-text">Wird geladen …</p>}>{(zeile) => (
       <Detailkarte modell={m()} zeile={zeile()} zusatz={() => (
         <fieldset>
-          <legend>Kennwort und Prüfung</legend>
+          <legend>Verbindung</legend>
           
           <Show when={lage()?.nurLesen}><p class="hinweis-kasten">Testserver: Die Ablage wird hier nur gelesen. Auf dem Dateiserver wird nichts angelegt, geändert oder gelöscht.</p></Show>
-          <div class="reihe"><button class="knopf" onClick={() => setKennwort(true)}>Kennwort eintragen …</button><button class="knopf haupt" onClick={pruefen}>Verbindung prüfen</button></div>
+          <Show when={!lage()?.dateiserver}><p class="still-text">Ohne Freigabe liegen alle Dateien in der Vereinsablage der Software (eigenes Volume, gesichert mit dem Server). Für einen eigenen Dateiserver oben die Freigabe eintragen.</p></Show>
+          <div class="reihe"><Show when={lage()?.dateiserver}><button class="knopf" onClick={() => setKennwort(true)}>Kennwort eintragen …</button></Show><button class="knopf haupt" onClick={pruefen}>Verbindung prüfen</button></div>
           <Show when={ergebnis()}>{(e) => <p classList={{ 'feld-fehler': !e().gut, 'gut-text': e().gut }} role="status">{e().text}</p>}</Show>
           <Show when={kennwort()}>
             <Dialog titel="Kennwort für den Dateiserver" onAbbrechen={() => setKennwort(false)} knoepfe={<button class="knopf" onClick={() => setKennwort(false)}>Abbrechen</button>}>

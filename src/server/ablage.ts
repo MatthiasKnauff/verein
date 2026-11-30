@@ -1,5 +1,6 @@
 // Ablage: Verbindung zum Dateiserver über den Dateidienst (eigener Hilfscontainer, Python).
 // Die Originale bleiben auf dem Dateiserver; das Bauportal reicht nur durch, was der Benutzer am Projekt sehen darf.
+import { regelAnmelden } from './protokoll';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -46,10 +47,16 @@ class Dienstfehler extends Error { constructor(text: string, public status: numb
 interface Zugang { freigabe: string; benutzer: string; kennwort: string; domaene: string }
 export interface Eintrag { name: string; ordner: boolean; groesse: number; geaendert: string; kennung: string }
 
+/** Ohne Freigabe ist die Ablage die Vereinsablage im Volume des Dateidienstes (ab Werk); mit Freigabe (\\\\server\\freigabe) ein Dateiserver. */
 async function zugang(db: Db): Promise<Zugang> {
   const z = (await db.query('select freigabe, benutzer, domaene from o_ablage where id = $1', [ABLAGE_ID])).rows[0];
-  if (!z?.freigabe) throw new Dienstfehler('Die Ablage ist noch nicht eingerichtet (Verwaltung → Ablage)', 409);
-  return { freigabe: z.freigabe, benutzer: z.benutzer, domaene: z.domaene, kennwort: (await geheimnisLesen(db, 'ablage.kennwort')) ?? '' };
+  return { freigabe: String(z?.freigabe ?? ''), benutzer: String(z?.benutzer ?? ''), domaene: String(z?.domaene ?? ''), kennwort: (await geheimnisLesen(db, 'ablage.kennwort')) ?? '' };
+}
+/** Liegt die Ablage auf einem Dateiserver (SMB)? Den teilen sich Test und Produktion – der Testserver darf ihn nur lesen.
+ *  Die Vereinsablage im Volume hat jeder Stack für sich, dort schreibt auch der Testserver. */
+export const aufDateiserver = (freigabe: unknown) => /^[\\/]{2}/.test(String(freigabe ?? '').trim());
+export async function nurLesen(db: Db, umgebung: string): Promise<boolean> {
+  return umgebung === 'test' && aufDateiserver((await db.query('select freigabe from o_ablage where id = $1', [ABLAGE_ID])).rows[0]?.freigabe);
 }
 async function dienst(pfad: string, body: unknown, zeit = 60000): Promise<Response> {
   let r: Response;
@@ -69,8 +76,7 @@ async function dienst(pfad: string, body: unknown, zeit = 60000): Promise<Respon
  * Liefert, wo das Original jetzt liegt.
  */
 export async function ablegen(db: Db, e: { umgebung: string; projekt: string; projektordner: string | null; unterordner: string; name: string; daten: Buffer; ersetzen?: boolean }): Promise<{ ort: 'ablage' | 'bauportal'; pfad: string }> {
-  const z = (await db.query('select freigabe from o_ablage where id = $1', [ABLAGE_ID])).rows[0];
-  if (e.umgebung !== 'test' && z?.freigabe && e.projektordner) {
+  if (!(await nurLesen(db, e.umgebung)) && e.projektordner) {
     // ersetzen (Entscheidung E3, 27.11.2026): eine gleichnamige ältere Fassung wandert in den Papierkorb des Projektordners
     const r = (await (await dienst('/schreiben', { zugang: await zugang(db), pfad: sauber(e.projektordner, e.unterordner), name: e.name, inhalt: e.daten.toString('base64'),
       ...(e.ersetzen ? { papierkorb: sauber(e.projektordner, PAPIERKORB) } : {}) }, 300000)).json()) as { name: string };
@@ -81,6 +87,18 @@ export async function ablegen(db: Db, e: { umgebung: string; projekt: string; pr
   const datei = `${randomBytes(8).toString('hex')}-${e.name}`;
   writeFileSync(path.join(ordner, datei), e.daten, { flag: 'wx' });
   return { ort: 'bauportal', pfad: datei };
+}
+
+/** Jedes neue Projekt bekommt gleich einen Ordner in der Ablage (Projekte/Nummer Name), wenn niemand einen gewählt hat –
+ *  so geht Ablegen von Anfang an; änderbar in der Karte des Projekts. */
+export function ablageregelnAnmelden(): void {
+  regelAnmelden('projekt', 'ablageordner', {
+    async vor(_c, b, _vorher, werte) {
+      if (b.art === 'anlegen' && werte && !String(werte.ordner ?? '').trim())
+        werte.ordner = sauber('Projekte', [werte.nummer, werte.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Projekt');
+    },
+    async nach() { return []; },
+  });
 }
 
 /** Ordner im Projektordner, in den ersetzte Fassungen wandern */
@@ -123,9 +141,8 @@ export async function woerterLesen(name: string, daten: Buffer): Promise<{ seite
 
 /** Warum im Projektordner gerade nichts abgelegt werden kann – oder null, wenn es geht. */
 export async function ablageHindernis(db: Db, umgebung: string, projektordner: string | null): Promise<string | null> {
-  if (umgebung === 'test') return 'Der Testserver legt nichts im Projektordner ab – er darf den Dateiserver nur lesen';
-  if (!(await db.query('select freigabe from o_ablage where id = $1', [ABLAGE_ID])).rows[0]?.freigabe) return 'Die Ablage ist noch nicht eingerichtet (Verwaltung → Ablage)';
-  return projektordner ? null : 'Diesem Projekt ist noch kein Ordner auf dem Dateiserver zugeordnet (Projekte → Ordner wählen)';
+  if (await nurLesen(db, umgebung)) return 'Der Testserver legt nichts im Projektordner ab – er darf den Dateiserver nur lesen';
+  return projektordner ? null : 'Diesem Projekt ist noch kein Ordner in der Ablage zugeordnet (Projekte → Ordner)';
 }
 
 /** Vorschaubild einer Datei im Projektordner (für ein Dokument, das auf eine vorhandene Datei verweist – nichts wird kopiert). */
@@ -168,7 +185,6 @@ const ARTEN: Record<string, string> = { pdf: 'application/pdf', png: 'image/png'
 
 export function ablageRouten(app: FastifyInstance, e: { db: Db; umgebung: string; nurAngemeldet: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown> }): void {
   const { db } = e;
-  const nurLesen = e.umgebung === 'test';   // der Testserver verändert die Ablage nie
   const melde = (reply: FastifyReply, err: unknown) => {
     if (err instanceof Dienstfehler) return reply.code(err.status).send({ fehler: err.message });
     throw err;
@@ -187,15 +203,15 @@ export function ablageRouten(app: FastifyInstance, e: { db: Db; umgebung: string
     const darf = await alsBenutzer(db, req.benutzer!, async (c) => (await c.query("select bp_darf('dokument', 'schreiben', null) as d")).rows[0].d as boolean);
     if (!darf) throw new Ablehnung('Dazu fehlt dir das Recht');
     const z = (await db.query('select eingang, eingang_fertig from o_ablage where id = $1', [ABLAGE_ID])).rows[0];
-    if (!z?.eingang) throw new Dienstfehler('Der Eingangsordner ist noch nicht eingerichtet (Verwaltung → Ablage)', 409);
-    return { ordner: sauber(z.eingang as string), fertig: sauber(z.eingang as string, (z.eingang_fertig as string) || 'verarbeitet') };
+    const eingang = String(z?.eingang || 'Eingang');
+    return { ordner: sauber(eingang), fertig: sauber(eingang, String(z?.eingang_fertig || 'verarbeitet')) };
   };
   const dateiImEingang = (q: unknown) => { const n = String((q as { name?: unknown } | null)?.name ?? ''); if (!n || /[\\/]/.test(n)) throw new Ablehnung('Ungültiger Dateiname'); return n; };
   app.get('/api/eingang', { preHandler: e.nurAngemeldet }, async (req, reply) => {
     try {
       const o = await eingang(req);
       const r = (await (await dienst('/liste', { zugang: await zugang(db), pfad: o.ordner })).json()) as { eintraege: Eintrag[] };
-      return { dateien: r.eintraege.filter((x) => !x.ordner), nurLesen, fertig: o.fertig };
+      return { dateien: r.eintraege.filter((x) => !x.ordner), nurLesen: await nurLesen(db, e.umgebung), fertig: o.fertig };
     } catch (err) { return melde(reply, err); }
   });
   app.get('/api/eingang/datei', { preHandler: e.nurAngemeldet }, async (req, reply) => {
@@ -208,7 +224,7 @@ export function ablageRouten(app: FastifyInstance, e: { db: Db; umgebung: string
   app.post('/api/eingang/fertig', { preHandler: e.nurAngemeldet }, async (req, reply) => {
     try {
       const o = await eingang(req), name = dateiImEingang(req.body);
-      if (nurLesen) return { verschoben: false };
+      if (await nurLesen(db, e.umgebung)) return { verschoben: false };
       await dienst('/verschieben', { zugang: await zugang(db), pfad: sauber(o.ordner, name), nach: o.fertig });
       return { verschoben: true };
     } catch (err) { return melde(reply, err); }
@@ -216,7 +232,7 @@ export function ablageRouten(app: FastifyInstance, e: { db: Db; umgebung: string
 
   app.get('/api/ablage/zustand', { preHandler: e.nurAngemeldet }, async () => {
     const z = (await db.query('select freigabe from o_ablage where id = $1', [ABLAGE_ID])).rows[0];
-    return { eingerichtet: !!z?.freigabe, kennwortGesetzt: (await geheimnisLesen(db, 'ablage.kennwort')) !== null, nurLesen };
+    return { eingerichtet: true, dateiserver: aufDateiserver(z?.freigabe), kennwortGesetzt: (await geheimnisLesen(db, 'ablage.kennwort')) !== null, nurLesen: await nurLesen(db, e.umgebung) };
   });
 
   app.post('/api/ablage/kennwort', { preHandler: e.nurAngemeldet }, async (req) => {

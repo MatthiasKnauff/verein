@@ -145,7 +145,7 @@ function Druckfenster(p: { ausdruck: Ausdruck; objekt: string; umfaenge?: Umfang
   /** „mit Skizze?“ (E4) – nur, wenn auf dem Ausdruck skizziert wurde */
   const mitSkizzeFragen = (tun: (mit: boolean) => void) => (skizze().length ? setFrageSkizze(() => tun) : tun(false));
   const [laeuft, setLaeuft] = createSignal(false);
-  const test = () => zustand()!.umgebung === 'test';   // der Testserver legt nichts im Projektordner ab
+  const test = () => !!zustand()?.ablageNurLesen;   // Testserver mit Dateiserver: nichts ablegen (die Vereinsablage im Volume darf er)
   const da = createMemo(() => eintraege(a.id));
   const buero = createMemo((): Einstellungen => Object.fromEntries(Object.entries(da()).map(([k, v]) => [k, v.wert])));
   // aus Verwaltung → Vorlagen: die Vorschau zeigt das Layout, das bearbeitet wird – gewählt bleibt, was das Büro eingestellt hat

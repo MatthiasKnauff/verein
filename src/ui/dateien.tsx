@@ -1,6 +1,6 @@
-// Modul „Pläne und Dateien“: der Ordner des gewählten Projekts auf dem Dateiserver.
+// Modul „Pläne und Dateien“: der Ordner des gewählten Projekts in der Ablage (Vereinsablage im Volume oder Dateiserver).
 // Setzt nur fertige Bausteine in den Rahmen: Baum (Ordner) | Tabelle (Inhalt) | Details (Datei).
-// Die Dateien bleiben auf dem Dateiserver und werden nicht ins Gerät geholt – diese Ansicht braucht Verbindung.
+// Die Dateien bleiben in der Ablage und werden nicht ins Gerät geholt – diese Ansicht braucht Verbindung.
 import { Kartenrahmen } from './baukasten/kartenrahmen';
 import { dateiZeigen } from './baukasten/ansehen';
 import { dateiZiel } from '../kern/skizze';
@@ -123,7 +123,7 @@ export function DateienAnsicht() {
   createEffect(on(() => [projekt()?.id, projekt()?.werte.ordner] as const, (neu, alt) => { if (alt && alt[0] === neu[0] && alt[1] !== neu[1] && projekt()) ordnerVergessen(projekt()!.id); setPfad(''); setGewaehlt(null); setStoerung(''); if (projekt()) void hole('', true); }));
   const gehe = (p: string) => { setPfad(p); setGewaehlt(null); void hole(p); };
 
-  const knoten = createMemo((): Knoten[] => ordnerKnoten(projekt()!.id, String(projekt()?.werte.name ?? 'Projekt')));
+  const knoten = createMemo((): Knoten[] => { const pr = projekt(); return pr ? ordnerKnoten(pr.id, String(pr.werte.name ?? 'Projekt')) : []; });
   const zeilen = createMemo((): Zeile[] => (ordner[pfad()] ?? []).map((e) => ({ id: e.name, geloescht: false,
     werte: { name: e.name, art: e.ordner ? 'Ordner' : (endung(e.name).toUpperCase() || 'Datei'), groesse: e.ordner ? null : e.groesse, geaendert: e.geaendert } })));
   const eintrag = (name: string | null) => (ordner[pfad()] ?? []).find((e) => e.name === name);
@@ -190,7 +190,7 @@ function DateiKarte(p: { name: string; groesse: number; geaendert: string; ordne
           <a class="knopf haupt" href={p.adresse()} onClick={(e) => { e.preventDefault(); dateiZeigen([{ name: p.name, url: p.adresse(), laden: p.adresse(true) }], p.name); }}>Öffnen</a>
           <a class="knopf" href={p.adresse(true)}>Herunterladen</a>
         </div>
-        <p class="still-text klein-text">Das Original liegt auf dem Dateiserver und bleibt dort.</p>
+        <p class="still-text klein-text">Das Original liegt in der Ablage und bleibt dort.</p>
     </Kartenrahmen>
   );
 }
@@ -305,7 +305,7 @@ export function OrdnerFenster(p: { start: string; onWahl: (pfad: string) => void
   });
   const teile = () => pfad().split('/').filter(Boolean);
   return (
-    <Dialog titel={p.datei ? 'Datei im Projektordner wählen' : 'Ordner auf dem Dateiserver wählen'} onAbbrechen={p.onZu}
+    <Dialog titel={p.datei ? 'Datei im Projektordner wählen' : 'Ordner in der Ablage wählen'} onAbbrechen={p.onZu}
       knoepfe={<><button class="knopf" onClick={p.onZu}>Abbrechen</button><Show when={!p.datei}><button class="knopf haupt" disabled={!pfad()} onClick={() => p.onWahl(pfad())}>Diesen Ordner nehmen</button></Show></>}>
       <nav class="krumen" aria-label="Pfad">
         <button onClick={() => setPfad('')}>{p.datei ? 'Projektordner' : 'Freigabe'}</button>

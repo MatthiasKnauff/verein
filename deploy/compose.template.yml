@@ -26,7 +26,7 @@ services:
     volumes:
       - daten:/data
 
-  # Dateidienst: spricht mit dem Dateiserver. Nur für die App erreichbar (kein Port nach außen), merkt sich nichts.
+  # Dateidienst: die Vereinsablage im eigenen Volume (ab Werk) oder ein Dateiserver über SMB. Nur für die App erreichbar (kein Port nach außen).
   dateidienst:
     image: __IMAGE_BASE__-dateidienst:__TAG__
     container_name: verein-__APP_ENV__-dateidienst
@@ -34,6 +34,9 @@ services:
     environment:
       DIENST_SCHLUESSEL: ${DB_PASSWORT:-verein}
       TZ: Europe/Berlin
+      ABLAGE_WURZEL: /ablage
+    volumes:
+      - ablage:/ablage
 
   db:
     image: postgres:18-alpine
@@ -76,3 +79,5 @@ volumes:
     name: ${VOLUME_NAME}
   datenbank:
     name: ${VOLUME_NAME}-db
+  ablage:
+    name: ${VOLUME_NAME}-ablage

@@ -22,7 +22,7 @@ import { SYSTEM, kennung, type Db } from './db';
 import { ALLES_GESEHEN, Ablehnung, befehlAusfuehren, befehleSeit, schnappschuss, stand } from './protokoll';
 import * as anm from './anmeldung';
 import { versionKopieren, versionsregelnAnmelden } from './versionen';
-import { ablageRouten } from './ablage';
+import { ablageRouten, ablageregelnAnmelden, nurLesen as ablageNurLesen } from './ablage';
 import { uebernahmeRouten } from './uebernahme';
 import { druckRouten } from './druck';
 import { kiRouten } from './ki';
@@ -73,6 +73,7 @@ export async function baueServer(e: Einstellungen): Promise<FastifyInstance> {
   const dbKennung = await kennung(db);
   versionsregelnAnmelden(register);
   erinnerungsregelnAnmelden();
+  ablageregelnAnmelden();
   postfachregelnAnmelden();
   rollenregelnAnmelden();
   meldungsregelnAnmelden();
@@ -139,6 +140,7 @@ export async function baueServer(e: Einstellungen): Promise<FastifyInstance> {
     umgebung: e.umgebung,
     kennung: dbKennung,
     eingerichtet: await anm.eingerichtet(db),
+    ablageNurLesen: await ablageNurLesen(db, e.umgebung),   // Testserver mit Dateiserver: nichts ablegen (Vereinsablage im Volume: ja)
     benutzer: req.benutzer,
     module: register.module,
     ...(req.benutzer ? await anm.meineRechte(db, register, req.benutzer) : {}),
