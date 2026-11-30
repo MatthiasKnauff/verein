@@ -53,7 +53,7 @@ export function handbuchHtml(module: Beipackzettel[], stufe: Handbuchstufe, e: {
   }
   if (stufe === 'entwickler' && e.aufbau) teile.push(`<section><h2 id="aufbau">Aufbau des Programms</h2><pre>${s(e.aufbau)}</pre></section>`);
   const inhalt = `<nav><h2>Inhalt</h2><ol><li><a href="#bedienung">Bedienung</a></li>${apps.map(({ m }) => `<li><a href="#${anker(m.id)}">${s(m.name)}</a></li>`).join('')}${admin ? '<li><a href="#rollen">Rollen und Rechte</a></li>' : ''}${stufe === 'entwickler' && e.aufbau ? '<li><a href="#aufbau">Aufbau des Programms</a></li>' : ''}</ol></nav>`;
-  const titel = `Vereinsverwaltung – Handbuch für ${STUFEN.find((x) => x.wert === stufe)!.titel}`;
+  const titel = `Vereino – Handbuch für ${STUFEN.find((x) => x.wert === stufe)!.titel}`;
   return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${s(titel)}</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 @page{size:A4;margin:16mm 15mm 18mm}body{font:11pt/1.5 Inter,system-ui,'Segoe UI',sans-serif;color:#1c1c1a;max-width:860px;margin:0 auto;padding:24px}
 h1{font-size:22pt;margin:0 0 4px}h2{font-size:15pt;margin:28px 0 8px;border-bottom:1px solid #cfcfc8;padding-bottom:4px;break-after:avoid}h3{font-size:12pt;margin:18px 0 4px;break-after:avoid}

@@ -18,9 +18,11 @@ import { baueServer } from '../src/server/server';
 import { versionsregelnAnmelden } from '../src/server/versionen';
 import { erinnerungsregelnAnmelden } from '../src/server/erinnerung';
 import { postfachregelnAnmelden } from '../src/server/postfach';
-import { ablageHindernis, ablageregelnAnmelden, aufDateiserver, geheimnisLesen, geheimnisSetzen } from '../src/server/ablage';
+import { VEREINSORDNER, ablageHindernis, ablageregelnAnmelden, aufDateiserver, geheimnisLesen, geheimnisSetzen } from '../src/server/ablage';
 import { ABLAGE_ID } from '../src/module/verwaltung/beipackzettel';
 import { kiText } from '../src/server/ki';
+import { dokumentAblegen } from '../src/server/dokument';
+import { seiteBauen } from '../src/server/druck';
 import { aufbauText } from '../src/server/aufbau';
 // @ts-expect-error – Werkzeug in reinem JavaScript
 import { aufbauLesen } from '../tools/aufbau.mjs';
@@ -628,7 +630,7 @@ test('Versandstelle: Mitteilungen gleich, Erinnerungen einmal am Tag je Adresse 
   const r = v.pakete(N, spaeter, {});
   assert.equal(r.lauf, '2026-11-27');
   assert.deepEqual(r.pakete.map((p) => p.ids), [['1'], ['2', '3']]);
-  assert.equal(r.pakete[1]!.betreff, '2 Erinnerungen aus der Vereinsverwaltung');
+  assert.equal(r.pakete[1]!.betreff, '2 Erinnerungen aus Vereino');
   assert.deepEqual(v.pakete(N, spaeter, { letzter: '2026-11-27' }).pakete.map((p) => p.ids), [['1']]);   // heute schon gebündelt
   assert.equal(v.anredeVon({ anrede: 'Frau', ansprechpartner: 'Erika Muster' }), 'Sehr geehrte Frau Muster,');
   assert.equal(v.anredeVon({ name: 'Muster GmbH' }), 'Sehr geehrte Damen und Herren,');
@@ -804,4 +806,24 @@ test('Vereinsablage: neues Projekt bekommt einen Ordner, Ablage im Volume auch a
     assert.equal(await ablageHindernis(db, 'prod', 'Projekte/P-001'), null);
     assert.ok(aufDateiserver('//nas/verein') && !aufDateiserver('') && !aufDateiserver('/ablage/x'));
   } finally { await weg(); }
+});
+
+test('Vereinsdokumente ohne Projekt: Dokument ohne Projekt, Ausdruck eines Mitglieds legt in den Ordner „Verein“', async () => {
+  const { db, weg } = await frischeDb();
+  const vorher = process.env.DATEN_PFAD;
+  process.env.DATEN_PFAD = mkdtempSync(path.join(tmpdir(), 'verein-'));
+  try {
+    const ich = await ersteinrichtung(db, register, { name: 'Erika', anmeldename: 'erika', kennwort: 'ein-langes-kennwort' });
+    const wer = { id: ich.id, name: ich.name };
+    // Dateiserver auf dem Testserver: nur lesen – das Original bleibt im Speicher der Software
+    await befehlAusfuehren(db, register, wer, { id: randomUUID(), objekt: 'ablage', art: 'aendern', objektId: ABLAGE_ID, werte: { freigabe: '//nas/verein' }, gesehen: ALLES_GESEHEN });
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+    const d = await dokumentAblegen(db, register, 'test', ich, { id: randomUUID(), projekt: '', art: 'Satzung', name: 'Satzung 2026.pdf', unterordner: '', daten: Buffer.from('%PDF-1.4'), vorschau: jpeg });
+    const z = (await db.query('select projekt, ort, name from o_dokument where id = $1', [d.id])).rows[0];
+    assert.deepEqual([z.projekt, z.ort, z.name], [null, 'bauportal', 'Satzung 2026.pdf']);
+    const mitglied = randomUUID();
+    await befehlAusfuehren(db, register, wer, { id: randomUUID(), objekt: 'mitglied', art: 'anlegen', objektId: mitglied, werte: { vorname: 'Anna', nachname: 'Muster' }, gesehen: ALLES_GESEHEN });
+    const s = await seiteBauen(db, register, ich, 'beitraege.aufnahme', mitglied);
+    assert.equal(s.projektordner, VEREINSORDNER);
+  } finally { process.env.DATEN_PFAD = vorher; await weg(); }
 });

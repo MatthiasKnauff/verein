@@ -131,7 +131,7 @@ export function Darstellungsseite() {
         </div>
       </div>
       <div class="design-raster offen" role="radiogroup" aria-label="Designs">
-        <div class="design-gruppe"><h4>Grundeinstellung</h4><div>{karte('', 'Standard', STANDARD_HELL, 'das neue Vereinsverwaltung, hell oder dunkel nach Wahl oben')}</div></div>
+        <div class="design-gruppe"><h4>Grundeinstellung</h4><div>{karte('', 'Standard', STANDARD_HELL, 'das neue Vereino, hell oder dunkel nach Wahl oben')}</div></div>
         <For each={gruppen()}>{([g, l]) => (
           <div class="design-gruppe"><h4>{g}</h4><div><For each={l}>{(z) => karte(z.id, String(z.werte.name), { ...STANDARD.hell, ...(designAus(z)?.hell ?? {}) }, String(z.werte.beschreibung ?? ''))}</For></div></div>
         )}</For>

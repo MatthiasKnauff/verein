@@ -13,11 +13,11 @@ const rechte = { lesen: ALLE, schreiben: ['vorstand', 'uebungsleitung', 'helfer'
 export const dokument: ObjektModell = {
   name: 'dokument', titel: 'Dokument', titelMehrzahl: 'Dokumente', anzeigeFeld: 'name', projektFeld: 'projekt', rechte,
   felder: [
-    { name: 'projekt', titel: 'Projekt', art: 'verweis', ziel: 'projekt', pflicht: true },
+    { name: 'projekt', titel: 'Projekt', art: 'verweis', ziel: 'projekt' },   // leer: Vereinsdokument im Ordner „Verein“
     { name: 'name', titel: 'Dateiname', art: 'text', pflicht: true, inListe: true, breite: 320, gruppe: 'Dokument' },
     { name: 'art', titel: 'Art', art: 'text', inListe: true, breite: 160, gruppe: 'Dokument' },
     { name: 'eingang', titel: 'Eingang', art: 'datum', inListe: true, breite: 110, gruppe: 'Dokument' },
-    { name: 'ort', titel: 'Original liegt', art: 'auswahl', inListe: true, breite: 170, gruppe: 'Ablage', optionen: [{ wert: 'ablage', titel: 'im Projektordner' }, { wert: 'bauportal', titel: 'in der Vereinsverwaltung' }] },
+    { name: 'ort', titel: 'Original liegt', art: 'auswahl', inListe: true, breite: 170, gruppe: 'Ablage', optionen: [{ wert: 'ablage', titel: 'in der Ablage' }, { wert: 'bauportal', titel: 'in Vereino' }] },
     { name: 'pfad', titel: 'Pfad des Originals', art: 'text', gruppe: 'Ablage' },
     { name: 'groesse', titel: 'Größe (Bytes)', art: 'zahl', gruppe: 'Ablage' },
     { name: 'quelle', titel: 'Aus dem Eingangsordner', art: 'text', verborgen: true },
@@ -71,7 +71,7 @@ export const ablageregel: ObjektModell = {
 export const ablagewahl: ObjektModell = {
   name: 'ablagewahl', titel: 'Gemerkter Ablageordner', titelMehrzahl: 'Gemerkte Ablageordner', anzeigeFeld: 'ordner', projektFeld: 'projekt', rechte,
   felder: [
-    { name: 'projekt', titel: 'Projekt', art: 'verweis', ziel: 'projekt', pflicht: true },
+    { name: 'projekt', titel: 'Projekt', art: 'verweis', ziel: 'projekt' },   // leer: gemerkt für den Vereinsordner
     { name: 'art', titel: 'Dokumentart', art: 'text', pflicht: true, inListe: true, breite: 160 },
     { name: 'bezug', titel: 'Firma bzw. Gewerk', art: 'text', inListe: true, breite: 160 },
     { name: 'ordner', titel: 'Ordner', art: 'text', pflicht: true, inListe: true, breite: 360 },
@@ -87,7 +87,7 @@ export const dateien: Beipackzettel = {
   farbe: '#0c9c8c',
   name: 'Pläne und Dateien',
   version: '0.1.0',
-  beschreibung: 'Der Ordner jedes Projekts in der Vereinsablage: Dokumente, Belege, Fotos und Pläne ablegen, ansehen und wiederfinden.',
+  beschreibung: 'Die Vereinsablage: ohne gewähltes Projekt der Ordner „Verein“ (Satzung, Protokolle, Verträge), sonst der Ordner des Projekts – Dokumente, Belege, Fotos und Pläne ablegen, ansehen und wiederfinden.',
   braucht: ['projekte'],
   objekte: [dokument, ablageregel, ablagewahl, skizzenstrich],
   ablagerollen: ABLAGEROLLEN,

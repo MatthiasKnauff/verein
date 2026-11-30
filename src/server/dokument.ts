@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import type { Modulregister } from '../kern/modul';
 import { KENNUNG } from '../kern/modell';
 import { alsBenutzer, type Db } from './db';
-import { Dienstfehler, ablegen, dateiLesen, originalSenden, vorschauAusAblage, vorschauSenden } from './ablage';
+import { Dienstfehler, VEREINSORDNER, ablegen, dateiLesen, originalSenden, vorschauAusAblage, vorschauSenden } from './ablage';
 import { Ablehnung, befehlAusfuehren, ALLES_GESEHEN } from './protokoll';
 import type { Benutzer } from './anmeldung';
 
@@ -21,27 +21,28 @@ const ordnername = (n: string) => n.split(/[\\/]+/).map((t) => t.replace(/[:*?"<
 export interface Abzulegen { id: string; projekt: string; art: string; name: string; unterordner: string; daten: Buffer; vorschau: Buffer; bezugObjekt?: string; bezug?: string; eingang?: string; quelle?: string }
 
 export async function dokumentAblegen(db: Db, register: Modulregister, umgebung: string, wer: Benutzer, d: Abzulegen): Promise<{ id: string; ort: string; name: string }> {
-  if (!KENNUNG.test(d.projekt) || !KENNUNG.test(d.id)) throw new Ablehnung('Projekt fehlt');
+  if ((d.projekt && !KENNUNG.test(d.projekt)) || !KENNUNG.test(d.id)) throw new Ablehnung('Ungültiges Projekt');
   if (!d.daten.length || d.daten.length > GRENZE) throw new Ablehnung('Die Datei fehlt oder ist größer als 40 MB');
   if (!ARTEN[endung(d.name)]) throw new Ablehnung('Ablegen geht bei PDF und Bildern (Scan, Foto)');
   if (d.vorschau.length > 800 * 1024 || !(d.vorschau[0] === 0xff && d.vorschau[1] === 0xd8)) throw new Ablehnung('Das Vorschaubild fehlt');
   if (d.bezug && !KENNUNG.test(d.bezug)) throw new Ablehnung('Ungültiger Bezug');
   const ordner = await alsBenutzer(db, wer, async (c) => {
-    if (!(await c.query("select bp_darf('dokument', 'schreiben', $1) as d", [d.projekt])).rows[0].d) throw new Ablehnung('Dazu fehlt dir das Recht');
-    return (await c.query('select ordner from o_projekt where id = $1 and not geloescht', [d.projekt])).rows[0]?.ordner as string | undefined;
+    if (!(await c.query("select bp_darf('dokument', 'schreiben', $1) as d", [d.projekt || null])).rows[0].d) throw new Ablehnung('Dazu fehlt dir das Recht');
+    return d.projekt ? (await c.query('select ordner from o_projekt where id = $1 and not geloescht', [d.projekt])).rows[0]?.ordner as string | undefined : VEREINSORDNER;
   });
   const wo = await ablegen(db, { umgebung, projekt: d.projekt, projektordner: ordner || null, unterordner: ordnername(d.unterordner), name: dateiname(d.name), daten: d.daten });
   await db.query('insert into kern_vorschau (id, bild) values ($1, $2)', [d.id, d.vorschau]);
   const name = wo.pfad.split('/').pop()!.replace(/^[0-9a-f]{16}-/, '');
   await befehlAusfuehren(db, register, wer, { id: randomUUID(), gesehen: ALLES_GESEHEN, objekt: 'dokument', art: 'anlegen', objektId: d.id,
-    werte: { projekt: d.projekt, name, art: d.art, eingang: d.eingang ?? new Date().toISOString().slice(0, 10), ort: wo.ort, pfad: wo.pfad, groesse: d.daten.length, bezug_objekt: d.bezugObjekt ?? null, bezug: d.bezug ?? null, quelle: d.quelle?.slice(0, 400) ?? null } });
+    werte: { projekt: d.projekt || null, name, art: d.art, eingang: d.eingang ?? new Date().toISOString().slice(0, 10), ort: wo.ort, pfad: wo.pfad, groesse: d.daten.length, bezug_objekt: d.bezugObjekt ?? null, bezug: d.bezug ?? null, quelle: d.quelle?.slice(0, 400) ?? null } });
   return { id: d.id, ort: wo.ort, name };
 }
 
 export function dokumentRouten(app: FastifyInstance, e: { db: Db; register: Modulregister; umgebung: string; nurAngemeldet: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>; nachBefehlen: () => void }): void {
   const { db } = e;
   const dokument = (wer: Benutzer, id: string) => alsBenutzer(db, wer, async (c) =>
-    (KENNUNG.test(id) ? (await c.query('select d.projekt, d.ort, d.pfad, d.name, p.ordner from o_dokument d join o_projekt p on p.id = d.projekt where d.id = $1', [id])).rows[0] : undefined) as
+    (KENNUNG.test(id) ? (await c.query(`select coalesce(d.projekt::text, '') as projekt, d.ort, d.pfad, d.name, case when d.projekt is null then $2 else p.ordner end as ordner
+      from o_dokument d left join o_projekt p on p.id = d.projekt where d.id = $1`, [id, VEREINSORDNER])).rows[0] : undefined) as
       { projekt: string; ort: string; pfad: string; name: string; ordner: string | null } | undefined);
   const fehler = (reply: FastifyReply, err: unknown) => { if (err instanceof Dienstfehler) return reply.code(err.status).send({ fehler: err.message }); throw err; };
 
@@ -59,11 +60,11 @@ export function dokumentRouten(app: FastifyInstance, e: { db: Db; register: Modu
   app.post('/api/dokument/verweis', { preHandler: e.nurAngemeldet }, async (req, reply) => {
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const projekt = String(b.projekt ?? ''), pfad = String(b.pfad ?? '').replace(/\\/g, '/').replace(/^\/+/, ''), id = String(b.id ?? '');
-    if (!KENNUNG.test(projekt) || !KENNUNG.test(id) || !pfad || pfad.split('/').includes('..')) throw new Ablehnung('Datei oder Projekt fehlt');
+    if ((projekt && !KENNUNG.test(projekt)) || !KENNUNG.test(id) || !pfad || pfad.split('/').includes('..')) throw new Ablehnung('Datei fehlt');
     if (b.bezug && !KENNUNG.test(b.bezug)) throw new Ablehnung('Ungültiger Bezug');
     const ordner = await alsBenutzer(db, req.benutzer!, async (c) => {
-      if (!(await c.query("select bp_darf('dokument', 'schreiben', $1) as d", [projekt])).rows[0].d) throw new Ablehnung('Dazu fehlt dir das Recht');
-      return (await c.query('select ordner from o_projekt where id = $1 and not geloescht', [projekt])).rows[0]?.ordner as string | undefined;
+      if (!(await c.query("select bp_darf('dokument', 'schreiben', $1) as d", [projekt || null])).rows[0].d) throw new Ablehnung('Dazu fehlt dir das Recht');
+      return projekt ? (await c.query('select ordner from o_projekt where id = $1 and not geloescht', [projekt])).rows[0]?.ordner as string | undefined : VEREINSORDNER;
     });
     if (!ordner) throw new Ablehnung('Diesem Projekt ist noch kein Ordner auf dem Dateiserver zugeordnet');
     try {
@@ -71,7 +72,7 @@ export function dokumentRouten(app: FastifyInstance, e: { db: Db; register: Modu
       const bild = ARTEN[endung(name)] ? await vorschauAusAblage(db, ordner, pfad).catch(() => null) : null;
       if (bild) await db.query('insert into kern_vorschau (id, bild) values ($1, $2) on conflict (id) do nothing', [id, bild]);
       await befehlAusfuehren(db, e.register, req.benutzer!, { id: randomUUID(), gesehen: ALLES_GESEHEN, objekt: 'dokument', art: 'anlegen', objektId: id,
-        werte: { projekt, name, art: String(b.art ?? '').slice(0, 120), eingang: new Date().toISOString().slice(0, 10), ort: 'ablage', pfad, groesse: Number(b.groesse) > 0 ? Math.round(Number(b.groesse)) : null, bezug_objekt: b.bezug_objekt || null, bezug: b.bezug || null } });
+        werte: { projekt: projekt || null, name, art: String(b.art ?? '').slice(0, 120), eingang: new Date().toISOString().slice(0, 10), ort: 'ablage', pfad, groesse: Number(b.groesse) > 0 ? Math.round(Number(b.groesse)) : null, bezug_objekt: b.bezug_objekt || null, bezug: b.bezug || null } });
       e.nachBefehlen();
       return { id, name };
     } catch (err) { return fehler(reply, err); }

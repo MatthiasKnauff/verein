@@ -36,8 +36,8 @@ function ausSchema(f: Schema): Satz {
 }
 const S = (bg: string, card: string, line: string, ink: string, mute: string, tabs: string, akzent: string, dunkel = false): Schema => ({ bg, card, line, ink, mute, tabs, akzent, dunkel });
 export const VORINSTALLIERT: { schluessel: string; name: string; gruppe: string; beschreibung: string; design: Design }[] = ([
-  ['bauportal_dunkel', 'Vereinsverwaltung Dunkel', 'Wie bisher', 'das dunkle Vereinsverwaltung mit Pink', S('#26282b', '#2d2f33', '#3b3e42', '#f3f3f1', '#9a9c9e', '#303236', '#ff5fb3', true)],
-  ['bauportal_hell', 'Vereinsverwaltung Hell', 'Wie bisher', 'helle Flächen, kräftiger Akzent', S('#f3f2ef', '#ffffff', '#d9d8d3', '#232427', '#686a6d', '#e7e5e0', '#d6338a')],
+  ['bauportal_dunkel', 'Vereino Dunkel', 'Wie bisher', 'das dunkle Vereino mit Pink', S('#26282b', '#2d2f33', '#3b3e42', '#f3f3f1', '#9a9c9e', '#303236', '#ff5fb3', true)],
+  ['bauportal_hell', 'Vereino Hell', 'Wie bisher', 'helle Flächen, kräftiger Akzent', S('#f3f2ef', '#ffffff', '#d9d8d3', '#232427', '#686a6d', '#e7e5e0', '#d6338a')],
   ['klassisch_gruen', 'Klassisch Grün', 'Wie bisher', 'hell mit Grün wie der Bauzeitenplan', S('#f3f2ef', '#ffffff', '#d9d8d3', '#232427', '#686a6d', '#e7e5e0', '#1f9d55')],
   ['sand', 'Sand & Salbei', 'Gedämpft', 'warm, ruhig, naturnah', S('#f1eee7', '#fbfaf6', '#ddd7cb', '#2b2a26', '#66625a', '#e6e1d5', '#56775f')],
   ['nebel', 'Nebel', 'Gedämpft', 'kühles Grau-Blau, sachlich', S('#eef1f4', '#ffffff', '#d5dbe2', '#1f2730', '#58636f', '#e2e7ed', '#3f6496')],

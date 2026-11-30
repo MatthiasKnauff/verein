@@ -24,7 +24,7 @@ interface Katalogdatei { id: string; version: number; stand: string; eintraege: 
 async function holen(adresse: string): Promise<Buffer> {
   let r: Response;
   try { r = await fetch(adresse, { signal: AbortSignal.timeout(30000), headers: { accept: 'application/json', 'user-agent': 'bauportal' } }); }
-  catch { throw new Ablehnung('Der Server der Vereinsverwaltung erreicht das Internet nicht – die Updates lassen sich gerade nicht abfragen'); }
+  catch { throw new Ablehnung('Der Server von Vereino erreicht das Internet nicht – die Updates lassen sich gerade nicht abfragen'); }
   if (!r.ok) throw new Ablehnung(`Die Abfrage ist fehlgeschlagen (Fehler ${r.status})`);
   const b = Buffer.from(await r.arrayBuffer());
   if (b.length > GRENZE) throw new Ablehnung('Die Antwort ist unerwartet groß');
@@ -79,7 +79,7 @@ export async function katalogPlanen(db: Db, register: Modulregister, wer: Benutz
   if (k.nachschlag) {
     const n = register.nachschlag(k.nachschlag)!;
     const da = (await db.query('select version from kern_katalog where id = $1', [id])).rows[0] as { version: number } | undefined;
-    if (da?.version === a.version) return { je: {}, hinweise: ['Der Katalog in der Vereinsverwaltung entspricht schon diesem Stand – es gibt nichts zu übernehmen.', quelle], liste: [], angebot: a };
+    if (da?.version === a.version) return { je: {}, hinweise: ['Der Katalog in Vereino entspricht schon diesem Stand – es gibt nichts zu übernehmen.', quelle], liste: [], angebot: a };
     return { je: {}, liste: [], eintraege: eintraege.length, angebot: a, einspielen: () => nachschlagEinspielen(db, n, eintraege),
       hinweise: [`${eintraege.length.toLocaleString('de-DE')} ${n.titelMehrzahl} werden eingespielt und ersetzen den bisherigen Stand. Sie liegen nur am Server und lassen sich in ${n.titelMehrzahl} suchen.`, quelle] };
   }
@@ -91,7 +91,7 @@ export async function katalogPlanen(db: Db, register: Modulregister, wer: Benutz
     await abgleichen(objekt, eintraege.map((e) => ({ kennung: e.schluessel, werte: e.werte })), () => true);
     const z = je[objekt]!;
     const hinweise = [
-      !liste.length && (zuruecksetzen ? 'Nichts weicht vom Stand ab Werk ab – es gibt nichts zurückzusetzen.' : 'Der Katalog in der Vereinsverwaltung entspricht schon diesem Stand – es gibt nichts zu übernehmen.'),
+      !liste.length && (zuruecksetzen ? 'Nichts weicht vom Stand ab Werk ab – es gibt nichts zurückzusetzen.' : 'Der Katalog in Vereino entspricht schon diesem Stand – es gibt nichts zu übernehmen.'),
       zuruecksetzen && liste.length && `${z.geaendert} ${z.geaendert === 1 ? 'Eintrag geht' : 'Einträge gehen'} zurück auf den Stand ab Werk – auch, was das Büro geändert hat. Rückgängig nimmt alles zurück.`,
       z.behalten && `${z.behalten} ${z.behalten === 1 ? 'Eintrag hat' : 'Einträge haben'} vom Büro geänderte Werte. Sie bleiben, wie sie eingetragen sind.`,
       z.entfernt && `${z.entfernt} ${z.entfernt === 1 ? 'Eintrag steht' : 'Einträge stehen'} nicht mehr im Katalog und ${z.entfernt === 1 ? 'entfällt' : 'entfallen'} (lässt sich zurückholen).`,

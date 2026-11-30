@@ -146,28 +146,29 @@ function Ablegen(p: { o: Offen; arten: Art[]; rollen: Ablagerolle[]; vor: Art; r
   const gewerk = () => lvGewerk() || String(sicht.kontakt?.[String(werte().firma ?? '')]?.werte.gewerk ?? '');
   const muster = () => (regel()?.ordner.trim() ? regel()!.ordner : rolle().ordner);
   const bezug = () => wahlBezug(muster(), { firma: (werte().firma as string | null) ?? null, gewerk: gewerk() || null });
-  const gemerkt = () => lebende('ablagewahl').find((x) => x.werte.projekt === projekt() && x.werte.art === art() && String(x.werte.bezug ?? '') === bezug());
+  const gemerkt = () => lebende('ablagewahl').find((x) => String(x.werte.projekt ?? '') === projekt() && x.werte.art === art() && String(x.werte.bezug ?? '') === bezug());
   const platz = () => ({ projekt: String(sicht.projekt?.[projekt()]?.werte.nummer ?? ''), lv: lvName(lv()), firma: firmaName(), gewerk: gewerk(), datum: heute() });
   const vorschlag = createMemo(() => ablageordner(rolle(), { regel: regel(), wahl: gemerkt() ? String(gemerkt()!.werte.ordner ?? '') : undefined }, platz()));
   const [eigenerOrdner, setEigenerOrdner] = createSignal<string | null>(null);
   const ordnerText = () => (vorschlag().herkunft === 'fest' ? vorschlag().ordner : eigenerOrdner() ?? vorschlag().ordner);
   const ordner = () => ordnerEinsetzen(ordnerText(), {});   // erst beim Ablegen bereinigt – beim Tippen springt nichts
-  const projektordner = () => String(sicht.projekt?.[projekt()]?.werte.ordner ?? '').split(/[\\/]+/).filter(Boolean).join('/');
+  // ohne Projekt: der Vereinsordner (Satzung, Protokolle, Verträge)
+  const projektordner = () => (projekt() ? String(sicht.projekt?.[projekt()]?.werte.ordner ?? '') : 'Verein').split(/[\\/]+/).filter(Boolean).join('/');
   /** Eine andere Wahl merkt sich das Projekt (je Dokumentart und Firma/Gewerk) – als Befehl, mit dem Ablegen rückgängig zu machen. */
   const wahlMerken = (): Vorlage[] => {
     if (vorschlag().herkunft === 'fest' || ordner() === vorschlag().ordner) return [];
     const g = gemerkt();
     return [g ? { objekt: 'ablagewahl', art: 'aendern', objektId: g.id, werte: { ordner: ordner() } }
-      : { objekt: 'ablagewahl', art: 'anlegen', objektId: neueKennung(), werte: { projekt: projekt(), art: art(), bezug: bezug(), ordner: ordner() } }];
+      : { objekt: 'ablagewahl', art: 'anlegen', objektId: neueKennung(), werte: { projekt: projekt() || null, art: art(), bezug: bezug(), ordner: ordner() } }];
   };
-  const fehlt = () => !projekt() ? 'Projekt wählen' : feld('lv')?.pflicht && !werte().lv ? 'LV wählen' : feld('firma')?.pflicht && !werte().firma ? 'Firma wählen' : '';
+  const fehlt = () => !projekt() && modell()?.felder.find((f) => f.name === 'projekt')?.pflicht ? 'Projekt wählen' : feld('lv')?.pflicht && !werte().lv ? 'LV wählen' : feld('firma')?.pflicht && !werte().firma ? 'Firma wählen' : '';
   const [laeuft, setLaeuft] = createSignal(false);
   const ablegen = async () => {
     const m = modell(), ziel = neueKennung();
     let bezug: string | undefined;
     if (m) {
       const f = a().felder ?? {}, w = werte();
-      const basis: Werte = { projekt: projekt(), ...(a().vorgaben ?? {}) };
+      const basis: Werte = { projekt: projekt() || null, ...(a().vorgaben ?? {}) };
       if (f.lv) basis[f.lv] = w.lv ?? null;
       if (f.firma) basis[f.firma] = w.firma ?? null;
       if (f.eingang) basis[f.eingang] = heute();
@@ -186,7 +187,7 @@ function Ablegen(p: { o: Offen; arten: Art[]; rollen: Ablagerolle[]; vor: Art; r
       const r = await ruf<{ ort: string; name: string }>('/api/dokument/ablegen', { id: neueKennung(), projekt: projekt(), art: a().titel, name: name() ?? vorschlagName(), unterordner: ordner(),
         inhalt: await base64(p.o.datei), vorschau: g()!.vorschau, bezug_objekt: m?.name ?? zu?.objekt ?? '', bezug: bezug ?? zu?.id ?? '', eingang: heute(), quelle: p.o.woher.quelle ?? '' });
       await p.o.woher.nachher?.();
-      hinweis(`„${r.name}“ ${r.ort === 'ablage' ? `liegt im Projektordner unter ${ordner()}` : 'liegt in der Vereinsverwaltung (Testserver oder Projekt ohne Ordner)'}.`);
+      hinweis(`„${r.name}“ ${r.ort === 'ablage' ? `liegt in der Ablage unter ${projektordner()}${ordner() ? `/${ordner()}` : ''}` : 'liegt in Vereino (Testserver oder Projekt ohne Ordner)'}.`);
       weiter();
     } catch (e) { hinweis((e as Error).message, { art: 'fehler' }); }
     finally { setLaeuft(false); }
@@ -204,7 +205,7 @@ function Ablegen(p: { o: Offen; arten: Art[]; rollen: Ablagerolle[]; vor: Art; r
             <div class="dok-felder">
               <Show when={rot().size}><p class="dok-hinweis">Rot: Das Dokument sagt etwas anderes als die Seite, auf der du bist – bitte prüfen.</p></Show>
               {blink('art', <div class="feld"><label>Art</label><Auswahlliste titel="Art" wert={art()} optionen={p.arten.map((x) => ({ wert: x.art, titel: x.titel }))} onWert={(w) => { setArt(w); setRot(new Set([...rot()].filter((x) => x !== 'art'))); }} /></div>)}
-              {blink('projekt', <div class="feld"><label>Projekt</label><Auswahlliste titel="Projekt" wert={projekt()} optionen={projekte().map((z) => ({ wert: z.id, titel: [z.werte.nummer, z.werte.name].filter(Boolean).join(' · ') }))}
+              {blink('projekt', <div class="feld"><label>Projekt</label><Auswahlliste titel="Projekt" wert={projekt()} optionen={[{ wert: '', titel: 'Verein (ohne Projekt)' }, ...projekte().map((z) => ({ wert: z.id, titel: [z.werte.nummer, z.werte.name].filter(Boolean).join(' · ') }))]}
                 onWert={(w) => { setProjekt(w); setRot(new Set([...rot()].filter((x) => x !== 'projekt'))); setWerte({ ...werte(), lv: null }); }} /></div>)}
               <Show when={a().felder?.firma || muster().includes('{firma}')}><div class="feld"><label>{feld('firma')?.titel ?? 'Firma'}</label><Auswahlliste titel="Firma" wert={(werte().firma as string) ?? ''} optionen={[{ wert: '', titel: '– keine –' }, ...kontakte().map((k) => ({ wert: k.id, titel: String(k.werte.name ?? '') }))]}
                 onWert={(w) => { setze('firma', w || null); if (!werte().lv) setWerte({ ...werte(), lv: lvVorschlag(w || null) }); }} /></div></Show>
@@ -212,13 +213,13 @@ function Ablegen(p: { o: Offen; arten: Art[]; rollen: Ablagerolle[]; vor: Art; r
               <For each={(['nummer', 'datum', 'betrag'] as const).filter((k) => feld(k))}>{(k) => (
                 <FeldEingabe feld={feld(k)!} wert={werte()[k] ?? null} onWert={(w) => setze(k, w)} herkunft={vonHand().has(k) || werte()[k] == null ? undefined : 'dokument'} zusammenhang={zusammenhang()} />
               )}</For>
-              <div class="feld"><label>Dateiname im Projektordner</label><input value={name() ?? vorschlagName()} onInput={(e) => setName(e.currentTarget.value)} aria-label="Dateiname im Projektordner" /></div>
-              <div class="feld"><label>Ordner im Projektordner</label>
+              <div class="feld"><label>Dateiname in der Ablage</label><input value={name() ?? vorschlagName()} onInput={(e) => setName(e.currentTarget.value)} aria-label="Dateiname in der Ablage" /></div>
+              <div class="feld"><label>Ordner in der Ablage</label>
                 {/* immer der Baum des Projektordners (wie in „Pläne und Dateien“), der Vorschlag vorausgewählt und aufgeklappt; darunter zum Eintippen eines neuen Ordners */}
                 <Show when={projektordner() && vorschlag().herkunft !== 'fest'}>
-                  <OrdnerBaum projekt={projekt()} wurzel={String(sicht.projekt?.[projekt()]?.werte.name ?? 'Projektordner')} gewaehlt={ordner()} onWahl={(x) => setEigenerOrdner(x)} />
+                  <OrdnerBaum projekt={projekt()} wurzel={projekt() ? String(sicht.projekt?.[projekt()]?.werte.name ?? 'Projektordner') : 'Verein'} gewaehlt={ordner()} onWahl={(x) => setEigenerOrdner(x)} />
                 </Show>
-                <input value={ordnerText()} disabled={vorschlag().herkunft === 'fest'} onInput={(e) => setEigenerOrdner(e.currentTarget.value)} aria-label="Ordner im Projektordner" />
+                <input value={ordnerText()} disabled={vorschlag().herkunft === 'fest'} onInput={(e) => setEigenerOrdner(e.currentTarget.value)} aria-label="Ordner in der Ablage" />
                 <small class="still-text">{eigenerOrdner() != null && ordner() !== vorschlag().ordner ? 'eigene Wahl – das Projekt merkt sie sich' : HERKUNFT_TEXT[vorschlag().herkunft]}</small></div>
               <p class="still-text klein-text">{g()!.ocr ? 'Text per Texterkennung gelesen · ' : ''}{a().objekt ? `daraus wird: ${modell()?.titel}` : zu ? `gehört zu: ${zu.titel}` : 'wird nur abgelegt'}</p>
             </div>

@@ -58,7 +58,7 @@ export function HandyBestaetigen(p: { token: string }): JSX.Element {
     <div class="mitte"><div class="formular">
       <h1>Anmeldung bestätigen</h1>
       <Show when={!info.error} fallback={<p class="feld-fehler" role="alert">{(info.error as Error)?.message}</p>}>
-        <Show when={stand() !== 'fertig'} fallback={<><p>Erledigt – der PC ist angemeldet. Dieses Handy bleibt 30 Tage angemeldet.</p><button type="button" class="knopf haupt" onClick={() => location.replace('/')}>Zur Vereinsverwaltung</button></>}>
+        <Show when={stand() !== 'fertig'} fallback={<><p>Erledigt – der PC ist angemeldet. Dieses Handy bleibt 30 Tage angemeldet.</p><button type="button" class="knopf haupt" onClick={() => location.replace('/')}>Zur Vereino</button></>}>
           <p><b>{info()?.name}</b> meldet sich gerade an: {info()?.geraet} · {info()?.ip}</p>
           <p class="still-text klein-text">Nur bestätigen, wenn du das selbst am PC bist.</p>
           <Show when={fehler()}><p class="feld-fehler" role="alert">{fehler()}</p></Show>
@@ -83,7 +83,7 @@ export function HandyEinrichten(p: { token: string }): JSX.Element {
     <div class="mitte"><div class="formular">
       <h1>Handy einrichten</h1>
       <Show when={!info.error} fallback={<p class="feld-fehler" role="alert">{(info.error as Error)?.message}</p>}>
-        <Show when={stand() !== 'fertig'} fallback={<><p>Eingerichtet. Außerhalb des Büros bestätigst du Anmeldungen ab jetzt mit diesem Handy.</p><button type="button" class="knopf haupt" onClick={() => location.replace('/')}>Zur Vereinsverwaltung</button></>}>
+        <Show when={stand() !== 'fertig'} fallback={<><p>Eingerichtet. Außerhalb des Büros bestätigst du Anmeldungen ab jetzt mit diesem Handy.</p><button type="button" class="knopf haupt" onClick={() => location.replace('/')}>Zur Vereino</button></>}>
           <p>Für <b>{info()?.name}</b>: Das Handy legt einen Passkey an – geschützt mit Face ID, Fingerabdruck oder der Displaysperre.</p>
           <Show when={fehler()}><p class="feld-fehler" role="alert">{fehler()}</p></Show>
           <button type="button" class="knopf haupt" disabled={!info() || stand() === 'laeuft'} onClick={() => void einrichten()}>Einrichten</button>

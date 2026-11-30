@@ -1,8 +1,8 @@
-"""Dateidienst der Vereinsverwaltung.
+"""Dateidienst von Vereino.
 
 Liest die Ablage und legt neue Dateien dort ab (nie über eine vorhandene). Die Ablage ist entweder die Vereinsablage im eigenen
 Volume des Dienstes (Freigabe leer oder ein Pfad wie /ablage – ab Werk) oder eine Freigabe auf einem Dateiserver über SMB
-(\\server\freigabe). Der Dienst merkt sich nichts: Die Vereinsverwaltung schickt bei jedem Aufruf die Zugangsdaten mit (dort liegen
+(\\server\freigabe). Der Dienst merkt sich nichts: Vereino schickt bei jedem Aufruf die Zugangsdaten mit (dort liegen
 sie verschlüsselt) und einen Pfad innerhalb der Ablage.
 Erreichbar ist der Dienst nur im Docker-Netz und nur mit dem gemeinsamen Schlüssel.
 """

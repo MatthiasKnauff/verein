@@ -15,6 +15,8 @@ export interface Neuigkeit {
 }
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: '2026-11-30-vereinsordner', zeit: '2026-11-30T21:00', app: 'dateien', titel: 'Vereino und der Ordner „Verein“',
+    text: 'Die Software heißt jetzt Vereino. Dokumente, die zu keinem Projekt gehören (Satzung, Protokolle, Verträge), liegen im Ordner „Verein“: In den Dateien ohne gewähltes Projekt erscheint er von selbst, beim Ablegen eines Dokuments „Verein (ohne Projekt)“ wählen. Ausdrucke ohne Projekt – etwa der Aufnahmeantrag – legt „In der Ablage ablegen“ ebenfalls dorthin.' },
   { id: '2026-11-30-vereinsablage', zeit: '2026-11-30T20:00', app: 'dateien', titel: 'Vereinsablage ohne Dateiserver',
     text: 'Dokumente liegen jetzt in der eigenen Ablage der Vereinssoftware – kein Dateiserver nötig. Jedes neue Projekt bzw. jede Veranstaltung bekommt den Ordner „Projekte/<Nummer Name>“ von selbst. Wer doch einen Dateiserver hat, trägt ihn unter Verwaltung → Ablage ein.' },
   { id: '2026-11-30-frist-mandat', zeit: '2026-11-30T19:00', app: 'beitraege', ansicht: 'leistungen', titel: 'Bestellfrist mit Erinnerung, Aufnahmeantrag mit Lastschriftmandat',

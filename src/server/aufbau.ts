@@ -41,7 +41,7 @@ export const diensteZustand = () => Promise.all(DIENSTE.map(async (d) => {
 
 /** Der Aufbau als Text – zum Weitergeben an Entwickler:innen oder an eine KI. */
 export function aufbauText(register: Modulregister, q: Quelltext | null, routen: string[]): string {
-  const z: string[] = ['# Vereinsverwaltung – Aufbau', '', `Erzeugt aus dem laufenden Programm${q ? ` (Quelltext gelesen am ${q.erzeugt.slice(0, 10)})` : ''}.`, '',
+  const z: string[] = ['# Vereino – Aufbau', '', `Erzeugt aus dem laufenden Programm${q ? ` (Quelltext gelesen am ${q.erzeugt.slice(0, 10)})` : ''}.`, '',
     '## Grundsätze', '- Das Datenmodell wird einmal beschrieben (Beipackzettel der Module); Tabellen, Prüfung, Masken und Ausdrucke entstehen daraus.',
     '- Jede Änderung ist ein Befehl im Protokoll (Rückgängig, Abgleich, Herkunft je Wert). Rechte sitzen in der Datenbank.',
     '- Die Oberfläche besteht aus fertigen Bausteinen; Module stellen nur an vorgesehenen Stellschrauben.', '', '## Module und Objekte'];
@@ -87,6 +87,6 @@ export function aufbauRouten(app: FastifyInstance, e: { db: Db; register: Modulr
 
   app.get('/api/aufbau/text', { preHandler: e.nurAngemeldet }, async (req, reply) => {
     await pruefeBereich(e.db, req, 'system', 'lesen');
-    return reply.header('content-type', 'text/markdown; charset=utf-8').header('content-disposition', "attachment; filename*=UTF-8''Vereinsverwaltung-Aufbau.md").send(aufbauText(e.register, lies(), e.routen));
+    return reply.header('content-type', 'text/markdown; charset=utf-8').header('content-disposition', "attachment; filename*=UTF-8''Vereino-Aufbau.md").send(aufbauText(e.register, lies(), e.routen));
   });
 }

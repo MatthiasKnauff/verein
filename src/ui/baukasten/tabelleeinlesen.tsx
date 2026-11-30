@@ -127,7 +127,7 @@ function EinlesenFenster(p: { name: string; t: Tabelle; e: Einlesung }) {
             </tbody>
           </table>
         </div>
-        <p class="still-text klein-text">Werte wie getippt: Auswahl nach ihrem Titel, Ja/Nein aus „x“ oder „ja“, mehrere Angaben mit Komma getrennt. Was nicht passt, bleibt leer.{p.e.vorhanden ? ' „Ergänzen“ füllt nur leere Felder – was in der Vereinsverwaltung schon steht, bleibt.' : ''}{p.e.hinweis ? ` ${p.e.hinweis}` : ''}</p>
+        <p class="still-text klein-text">Werte wie getippt: Auswahl nach ihrem Titel, Ja/Nein aus „x“ oder „ja“, mehrere Angaben mit Komma getrennt. Was nicht passt, bleibt leer.{p.e.vorhanden ? ' „Ergänzen“ füllt nur leere Felder – was in Vereino schon steht, bleibt.' : ''}{p.e.hinweis ? ` ${p.e.hinweis}` : ''}</p>
       </div>
     </Dialog>
   );

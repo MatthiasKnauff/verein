@@ -1,4 +1,4 @@
-# Vereinsverwaltung
+# Vereino
 
 Software für Vereine: Mitglieder, Beiträge mit SEPA-Lastschrift, Kasse mit Kassenbericht und Zuwendungsbestätigungen,
 Adressen, Projekte & Veranstaltungen. Ein Produkt für viele Vereine – je Verein eine eigene Installation mit Einrichtungsassistent.

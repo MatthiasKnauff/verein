@@ -1,9 +1,9 @@
-# Vereinsverwaltung – Regeln für die Arbeit an diesem Repo
+# Vereino – Regeln für die Arbeit an diesem Repo
 
 Diese Datei gilt für jede Sitzung und jedes Werkzeug, das an diesem Code arbeitet (Claude-Chats, Claude Code aus der App, externe Entwickler:innen). Antworten und Commit-Texte auf Deutsch.
 
 ## Grundsätze
-- **Herkunft:** Der Kern (Befehlsprotokoll, Datenmodell im Beipackzettel, Rechte in der Datenbank, Baukasten der Oberfläche, Druckwerk, Versandstelle, KI-Ausgang) ist am 29.11.2026 aus `MatthiasKnauff/bauportal-neu` kopiert und von allem Bau-Spezifischen befreit worden. Seitdem entwickelt er sich hier unabhängig. Die Vereinssoftware ist ein Produkt für viele Vereine: je Verein eine eigene Installation mit Einrichtungsassistent.
+- **Herkunft:** Der Kern (Befehlsprotokoll, Datenmodell im Beipackzettel, Rechte in der Datenbank, Baukasten der Oberfläche, Druckwerk, Versandstelle, KI-Ausgang) ist am 29.11.2026 aus `MatthiasKnauff/bauportal-neu` kopiert und von allem Bau-Spezifischen befreit worden. Seitdem entwickelt er sich hier unabhängig. Die Vereinssoftware heißt **Vereino** (entschieden 30.11.2026; Domain noch prüfen) und ist ein Produkt für viele Vereine: je Verein eine eigene Installation mit Einrichtungsassistent.
 - **Ursache statt „Sahne“.** Fehler immer an der Ursache beheben. Keine zusätzlichen Absicherungen, Umwege oder Doppelprüfungen, die einen Fehler nur verdecken – auch nicht vorschlagen. Vor dem Beheben kurz sagen, wo die Ursache liegt und was geändert wird.
 - **Bausteine wiederverwenden.** Gleiche Funktion = gleicher Baustein (Rückgängig, Detailkarte, Tabelle, Baum, Dialoge …). Vorhandene Bausteine nutzen und dabei möglichst andere überflüssig machen. Anpassungen nur über die vorgesehenen Stellschrauben eines Bausteins, nie „drüber programmieren“. Fehlt eine Stellschraube (z. B. einen Teil ausblenden), wird sie im Baustein eingebaut und dann genutzt – nie den Baustein kopieren und nie von außen (CSS, Umwege) überdecken (27.11.2026, gilt in der Regel immer). Was codetechnisch sehr aufwendig wird, bauen, wenn die Tests grün sind, und danach melden (27.11.2026); fragen nur bei Bedienung oder Recht.
 - **Look & Feel** wie im neuen Bauportal. Aufbau jeder App: Kopfleiste, Abfolge-Leiste (nur mit Abfolge), Menüleiste (Vorwärts/Rückwärts am Anfang), darunter Baum links · Inhalt Mitte · Details rechts; links/rechts ausblendbar, keine gemeinsame Fußzeile.
@@ -11,7 +11,7 @@ Diese Datei gilt für jede Sitzung und jedes Werkzeug, das an diesem Code arbeit
 - **Geschwindigkeit:** höchstens 50 ms je Klick – als Grenze in den Tests.
 - **Nie zu viele Meldungen:** Erinnerungen und Systemmails laufen über die eine zentrale Stelle, gebündelt und zurückhaltend voreingestellt.
 - **Datenschutz zuerst:** Alles, was an eine KI geht, läuft über den KI-Ausgang (Anonymisierung, Protokoll, Kostendeckel). KI schlägt vor, der Mensch bestätigt.
-- **Dateiablage:** Originale bleiben im Dateisystem, in der Datenbank höchstens Vorschaubilder. Standard ist die Vereinsablage im Docker-Volume (`<VOLUME_NAME>-ablage`, entschieden 30.11.2026); ein Dateiserver (SMB) ist wahlweise unter Verwaltung → Ablage. Der Testserver darf nur einen Dateiserver nicht beschreiben – die eigene Ablage schon.
+- **Dateiablage:** Originale bleiben im Dateisystem, in der Datenbank höchstens Vorschaubilder. Standard ist die Vereinsablage im Docker-Volume (`<VOLUME_NAME>-ablage`, entschieden 30.11.2026); ein Dateiserver (SMB) ist wahlweise unter Verwaltung → Ablage. Der Testserver darf nur einen Dateiserver nicht beschreiben – die eigene Ablage schon. Vereinsdokumente ohne Projekt (Satzung, Protokolle, Verträge) liegen im Ordner „Verein“ (`VEREINSORDNER`, entschieden 30.11.2026); die Dateien-App zeigt ihn, wenn kein Projekt gewählt ist.
 - **Mocks/Entwürfe hell**; offene Entscheidungen rot, entschiedene grün.
 
 ## Architektur (Kurzfassung)

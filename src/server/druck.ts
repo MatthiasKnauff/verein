@@ -14,7 +14,7 @@ import { BUERO_ID } from '../module/verwaltung/beipackzettel';
 import { alsBenutzer, spalte, tabelle, type Absender, type Db, type Verbindung } from './db';
 import { Ablehnung, befehlAusfuehren, ALLES_GESEHEN } from './protokoll';
 import { logoDaten } from './logo';
-import { Dienstfehler, ablageHindernis, ablegen, ordnerZurRolle, platzhalterAus } from './ablage';
+import { Dienstfehler, VEREINSORDNER, ablageHindernis, ablegen, ordnerZurRolle, platzhalterAus } from './ablage';
 import type { Benutzer } from './anmeldung';
 
 /** Zeile aus der Datenbank -> Werte des Modells (Zahlen kommen als Text an). */
@@ -112,7 +112,7 @@ export async function seiteBauen(db: Db, register: Modulregister, wer: Absender,
     Object.assign(e, ohneTeile(a, ohne));   // für diesen Ausdruck weggelassene Teile (z. B. ohne Fotos, für die Bauherr:in)
     const projektId = m.projektFeld && m.projektFeld !== 'id' ? (werte[m.projektFeld] as string | null) : null;
     const pz = projektId ? (await c.query('select * from o_projekt where id = $1', [projektId])).rows[0] : undefined;
-    const projektordner = (pz?.ordner as string | undefined) || null;
+    const projektordner = projektId ? (pz?.ordner as string | undefined) || null : VEREINSORDNER;
     // das Projekt selbst (Platzhalter {projekt.feld}), seine Verweise aufgelöst – z. B. die Bauherrschaft
     const pm = register.modell('projekt')!, projektwerte = pz ? werteAus(pm, pz) : undefined;
     if (projektwerte) for (const f of pm.felder.filter((x) => x.art === 'verweis' && projektwerte[x.name])) {
@@ -185,7 +185,7 @@ export async function pdfAus(html: string): Promise<Buffer> {
     r = await fetch(`${process.env.DRUCKDIENST_URL ?? 'http://druckdienst:8000'}/pdf`, {
       method: 'POST', headers: { 'content-type': 'text/html; charset=utf-8', 'x-schluessel': process.env.DIENST_SCHLUESSEL ?? '' }, body: html, signal: AbortSignal.timeout(90000),
     });
-  } catch { throw new Ablehnung('Der Druckdienst der Vereinsverwaltung antwortet nicht'); }
+  } catch { throw new Ablehnung('Der Druckdienst von Vereino antwortet nicht'); }
   if (!r.ok) throw new Ablehnung(((await r.json().catch(() => ({}))) as { fehler?: string }).fehler ?? `Der Druckdienst meldet Fehler ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
@@ -224,16 +224,15 @@ export function druckRouten(app: FastifyInstance, e: { db: Db; register: Modulre
     return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name)}`).send(pdf);
   });
 
-  // Das PDF in den Projektordner legen – als neue Datei; nur Ausdrucke mit „ersetzen“ (GEPRÜFT) ersetzen eine ältere Fassung
+  // Das PDF in den Projektordner legen (ohne Projekt: in den Vereinsordner) – als neue Datei; nur Ausdrucke mit „ersetzen“ (GEPRÜFT) ersetzen eine ältere Fassung
   app.post('/api/druck/ablegen', { preHandler: e.nurAngemeldet }, async (req, reply) => {
     const b = (req.body ?? {}) as { ausdruck?: string; objekt?: string; ohne?: unknown; skizze?: unknown };
     if (!KENNUNG.test(b.objekt ?? '')) throw new Ablehnung('Was gedruckt werden soll, fehlt');
     const s = await seiteBauen(e.db, e.register, req.benutzer!, String(b.ausdruck ?? ''), b.objekt!, ohneAus(b), b.skizze === true);
-    if (!s.projekt) throw new Ablehnung('Dieser Ausdruck gehört zu keinem Projekt');
     const hindernis = await ablageHindernis(e.db, e.umgebung, s.projektordner);
     if (hindernis) throw new Ablehnung(hindernis);
     try {
-      const wo = await ablegen(e.db, { umgebung: e.umgebung, projekt: s.projekt, projektordner: s.projektordner, unterordner: s.ordner, name: s.name, daten: await pdfAus(s.html),
+      const wo = await ablegen(e.db, { umgebung: e.umgebung, projekt: s.projekt ?? '', projektordner: s.projektordner, unterordner: s.ordner, name: s.name, daten: await pdfAus(s.html),
         ersetzen: !!e.register.ausdrucke.find((x) => x.id === b.ausdruck)?.ersetzen });
       await vermerken(e.db, e.register, req.benutzer!, String(b.ausdruck ?? ''), b.objekt!, s.name, true);
       e.nachBefehlen();

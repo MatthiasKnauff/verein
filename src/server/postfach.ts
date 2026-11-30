@@ -164,8 +164,8 @@ export function postfachRouten(app_: FastifyInstance, e: { db: Db; register: Mod
   app_.get('/api/postfach/m365/zurueck', async (req, reply) => {
     const q = req.query as { code?: string; state?: string; error_description?: string };
     const o = q.state ? offen.get(q.state) : undefined; if (q.state) offen.delete(q.state);
-    const seite = (text: string) => reply.type('text/html; charset=utf-8').send(`<!doctype html><meta charset="utf-8"><title>Vereinsverwaltung</title><p style="font:16px system-ui;margin:2rem">${text.replace(/</g, '&lt;')}</p><script>setTimeout(()=>{try{window.close()}catch{}},2500)</script>`);
-    if (!o || o.bis < Date.now() || !q.code) return seite(`Die Anmeldung bei Microsoft hat nicht geklappt${q.error_description ? `: ${q.error_description}` : ''}. Bitte in der Vereinsverwaltung noch einmal „Mit Microsoft anmelden“.`);
+    const seite = (text: string) => reply.type('text/html; charset=utf-8').send(`<!doctype html><meta charset="utf-8"><title>Vereino</title><p style="font:16px system-ui;margin:2rem">${text.replace(/</g, '&lt;')}</p><script>setTimeout(()=>{try{window.close()}catch{}},2500)</script>`);
+    if (!o || o.bis < Date.now() || !q.code) return seite(`Die Anmeldung bei Microsoft hat nicht geklappt${q.error_description ? `: ${q.error_description}` : ''}. Bitte in Vereino noch einmal „Mit Microsoft anmelden“.`);
     try {
       const { buero } = await laden(db, e.register, o.pf), t = await tokenHolen(await app(db, buero), { grant_type: 'authorization_code', code: q.code, redirect_uri: o.zurueck });
       if (!t.refresh_token) throw new Ablehnung('Microsoft hat keine dauerhafte Anmeldung geliefert (Berechtigung offline_access fehlt)');

@@ -66,7 +66,7 @@ export function App() {
   return (
     <>
       <Show when={zustand()?.umgebung === 'test'}><div class="banner">Testserver – wird {zustand()!.version}</div></Show>
-      <Switch fallback={<div class="mitte"><p class="still-text">{stoerung() || 'Vereinsverwaltung wird geladen …'}</p><Show when={stoerung()}><button class="knopf" onClick={laden}>Erneut versuchen</button></Show></div>}>
+      <Switch fallback={<div class="mitte"><p class="still-text">{stoerung() || 'Vereino wird geladen …'}</p><Show when={stoerung()}><button class="knopf" onClick={laden}>Erneut versuchen</button></Show></div>}>
         {/* Handy: Seiten hinter den QR-Codes der Handy-Anmeldung – auch ohne Anmeldung am Handy */}
         <Match when={zustand() && handyLink.anmelden}><HandyBestaetigen token={handyLink.anmelden!} /></Match>
         <Match when={zustand() && handyLink.einrichten}><HandyEinrichten token={handyLink.einrichten!} /></Match>
@@ -131,8 +131,8 @@ function Einrichtung() {
         <Abfolgeleiste bisher eingebettet aktiv={String(schritt())} onWahl={(id) => setSchritt(Number(id))} schritte={[{ id: '1', titel: 'Verein' }, { id: '2', titel: 'Konto' }, { id: '3', titel: 'Ausprobieren' }]} />
         <Switch>
           <Match when={schritt() === 1}>
-            <h1>Vereinsverwaltung einrichten</h1>
-            <p class="still-text">Diese Vereinsverwaltung ist neu. In drei Schritten ist sie startklar – alles lässt sich später in der Verwaltung ändern.</p>
+            <h1>Vereino einrichten</h1>
+            <p class="still-text">Vereino ist neu installiert. In drei Schritten ist es startklar – alles lässt sich später in der Verwaltung ändern.</p>
             {feld('bueroname', 'Name des Vereins')}
             <div class="feld">
               <label for="e-land">Bundesland</label>
@@ -175,7 +175,7 @@ function Anmeldung(p: { hinweis: string }) {
   return (
     <div class="mitte">
       <Show when={handy()} keyed fallback={
-      <Formular titel="Vereinsverwaltung" text={p.hinweis || undefined} knopf="Anmelden" pfad="/api/anmelden" onFertig={(a) => { const h = (a as { handy?: HandyVorgang }).handy; if (h) setHandy(h); else location.reload(); }}
+      <Formular titel="Vereino" text={p.hinweis || undefined} knopf="Anmelden" pfad="/api/anmelden" onFertig={(a) => { const h = (a as { handy?: HandyVorgang }).handy; if (h) setHandy(h); else location.reload(); }}
         felder={[
           { name: 'anmeldename', titel: 'Anmeldename', auto: 'username' },
           { name: 'kennwort', titel: 'Kennwort', typ: 'password', auto: 'current-password' },
@@ -190,7 +190,7 @@ const einzelkarte = new URLSearchParams(location.search).get('karte')?.split(':'
 function Kartenfenster(p: { objekt: string; id: string }) {
   const m = modell(p.objekt);
   const z = () => { const x = m && sicht[p.objekt]?.[p.id]; return x && !x.geloescht ? x : undefined; };
-  createEffect(() => { document.title = `${z()?.werte[m?.anzeigeFeld ?? ''] ?? 'Vereinsverwaltung'}`; });
+  createEffect(() => { document.title = `${z()?.werte[m?.anzeigeFeld ?? ''] ?? 'Vereino'}`; });
   return (
     <div class="kartenfenster">
       <Show when={z()} fallback={<div class="mitte"><p class="still-text">Diesen Eintrag gibt es nicht (mehr) oder du darfst ihn nicht sehen.</p></div>}>
@@ -324,7 +324,7 @@ function Portal() {
   return (
     <div class="portal">
       <DokumentAblage module={z().module} modul={modul()?.modul} ansicht={ansicht()} />
-      <Kopfleiste marke={String(sicht.buero?.[BUERO_ID]?.werte.kurzname || sicht.buero?.[BUERO_ID]?.werte.name || 'Vereinsverwaltung')} aktuell={modul()?.modul.name} onStart={() => { setModulId(''); setAnsichtId(''); }}
+      <Kopfleiste marke={String(sicht.buero?.[BUERO_ID]?.werte.kurzname || sicht.buero?.[BUERO_ID]?.werte.name || 'Vereino')} aktuell={modul()?.modul.name} onStart={() => { setModulId(''); setAnsichtId(''); }}
         status={{ text: status(), art: lage() === 'getrennt' ? 'getrennt' : wartendAnzahl() > 0 ? 'wartet' : 'gut' }}
         projekt={<Show when={projekte().length || darf('projekt', 'schreiben')}><Projektwahl kartenZusatz={kartenZusatz('projekt')} /></Show>}
         onSuche={() => setSuche(true)} hilfe={hilfeMenue} hilfeNeu={neuAnzahl() + antworten() + wartende()}

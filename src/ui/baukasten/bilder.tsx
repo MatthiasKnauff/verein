@@ -63,7 +63,7 @@ export function Bilder(p: {
       <div class="bilder-raster">
         <For each={bilder()}>{(z) => (
           <figure>
-            <a href={`/api/foto/original/${z.id}`} classList={{ an: p.gewaehlt === z.id }} title={p.onWahl ? `${z.werte.name} – groß zeigen` : `${z.werte.name} – Original öffnen (${z.werte.ort === 'ablage' ? 'liegt im Projektordner' : 'liegt in der Vereinsverwaltung'})`}
+            <a href={`/api/foto/original/${z.id}`} classList={{ an: p.gewaehlt === z.id }} title={p.onWahl ? `${z.werte.name} – groß zeigen` : `${z.werte.name} – Original öffnen (${z.werte.ort === 'ablage' ? 'liegt im Projektordner' : 'liegt in Vereino'})`}
               onClick={(e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (p.onWahl) p.onWahl(z.id); else ansehen(alleAnsehbar(bilder(), p.beschriftung), bilder().indexOf(z)); }}><img src={`/api/foto/vorschau/${z.id}`} alt={String(z.werte[p.beschriftung] || z.werte.name)} loading="lazy" /></a>
             <figcaption>
               <input aria-label={`Beschriftung: ${z.werte.name}`} placeholder="Beschriftung" value={String(z.werte[p.beschriftung] ?? '')} readOnly={!schreiben()}

@@ -23,7 +23,7 @@ const app = await baueServer({
 });
 const port = Number(process.env.PORT ?? 8000);
 await app.listen({ host: '0.0.0.0', port });
-console.log(`Vereinsverwaltung läuft auf Port ${port} (${process.env.APP_ENV ?? 'dev'}, ${process.env.APP_VERSION ?? 'dev'})`);
+console.log(`Vereino läuft auf Port ${port} (${process.env.APP_ENV ?? 'dev'}, ${process.env.APP_VERSION ?? 'dev'})`);
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(signal, async () => { await app.close(); await db.end(); process.exit(0); });

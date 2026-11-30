@@ -75,7 +75,7 @@ export function handyRouten(app: FastifyInstance, e: { db: Db; nurAngemeldet: (r
   app.get('/api/handy/einrichten/:t', async (req) => ({ fertig: vorgang((req.params as { t: string }).t, 'einrichten').fertig }));
   app.get('/api/handy/einrichten/:t/optionen', async (req) => {
     const v = vorgang((req.params as { t: string }).t, 'einrichten');
-    const o = await generateRegistrationOptions({ rpName: 'Vereinsverwaltung', rpID: rp(req), userName: v.benutzer.anmeldename, userDisplayName: v.benutzer.name,
+    const o = await generateRegistrationOptions({ rpName: 'Vereino', rpID: rp(req), userName: v.benutzer.anmeldename, userDisplayName: v.benutzer.name,
       userID: new TextEncoder().encode(v.benutzer.id), attestationType: 'none', excludeCredentials: await passkeys(v.benutzer.id),
       authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' } });
     v.challenge = o.challenge;

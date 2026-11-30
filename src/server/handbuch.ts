@@ -58,7 +58,7 @@ export function handbuchRouten(app: FastifyInstance, e: { db: Db; register: Modu
     if (stufe !== 'anwender' && !req.benutzer!.admin) throw new Ablehnung('Dieses Handbuch ist nur für Administrator:innen');
     const pdf = q.format === 'pdf', d = datei(stufe, pdf ? 'pdf' : 'html');
     if (!existsSync(d)) { await lauf(); if (!existsSync(d)) throw new Ablehnung('Das Handbuch wird gerade erzeugt – bitte gleich noch einmal'); }
-    const name = `Vereinsverwaltung-Handbuch-${stufe}.${pdf ? 'pdf' : 'html'}`;
+    const name = `Vereino-Handbuch-${stufe}.${pdf ? 'pdf' : 'html'}`;
     return reply.header('content-type', pdf ? 'application/pdf' : 'text/html; charset=utf-8').header('content-disposition', `${pdf ? 'attachment' : 'inline'}; filename*=UTF-8''${name}`)
       .header('x-content-type-options', 'nosniff').header('cache-control', 'private, no-store').send(readFileSync(d));
   });

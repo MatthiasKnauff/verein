@@ -64,7 +64,7 @@ async function dienst(pfad: string, body: unknown, zeit = 60000): Promise<Respon
     r = await fetch(`${process.env.DATEIDIENST_URL ?? 'http://dateidienst:8000'}${pfad}`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-schluessel': process.env.DIENST_SCHLUESSEL ?? '' }, body: JSON.stringify(body), signal: AbortSignal.timeout(zeit),
     });
-  } catch { throw new Dienstfehler('Der Dateidienst der Vereinsverwaltung antwortet nicht', 424); }
+  } catch { throw new Dienstfehler('Der Dateidienst von Vereino antwortet nicht', 424); }
   if (r.ok) return r;
   const text = ((await r.json().catch(() => ({}))) as { fehler?: string }).fehler ?? `Dateidienst meldet Fehler ${r.status}`;
   // 5xx vom Dienst heißt: Dateiserver gestört – für die Oberfläche eine Auskunft, kein Ausfall des Bauportals
@@ -82,7 +82,7 @@ export async function ablegen(db: Db, e: { umgebung: string; projekt: string; pr
       ...(e.ersetzen ? { papierkorb: sauber(e.projektordner, PAPIERKORB) } : {}) }, 300000)).json()) as { name: string };
     return { ort: 'ablage', pfad: sauber(e.unterordner, r.name) };
   }
-  const ordner = path.join(process.env.DATEN_PFAD ?? '/data', 'originale', e.projekt);
+  const ordner = path.join(process.env.DATEN_PFAD ?? '/data', 'originale', e.projekt || 'verein');
   mkdirSync(ordner, { recursive: true });
   const datei = `${randomBytes(8).toString('hex')}-${e.name}`;
   writeFileSync(path.join(ordner, datei), e.daten, { flag: 'wx' });
@@ -139,6 +139,9 @@ export async function woerterLesen(name: string, daten: Buffer): Promise<{ seite
   return (await (await dienst('/woerter', { name, inhalt: daten.toString('base64') }, 600000)).json()) as { seiten: { bild: string | null; woerter: [number, number, number, number, string][] }[]; ocr: boolean };
 }
 
+/** Vereinsdokumente ohne Projekt (Satzung, Protokolle, Verträge) liegen im Ordner „Verein“ (entschieden 30.11.2026). */
+export const VEREINSORDNER = 'Verein';
+
 /** Warum im Projektordner gerade nichts abgelegt werden kann – oder null, wenn es geht. */
 export async function ablageHindernis(db: Db, umgebung: string, projektordner: string | null): Promise<string | null> {
   if (await nurLesen(db, umgebung)) return 'Der Testserver legt nichts im Projektordner ab – er darf den Dateiserver nur lesen';
@@ -156,8 +159,8 @@ export async function originalLesen(db: Db, e: { projekt: string; projektordner:
     if (!e.projektordner) throw new Dienstfehler('Diesem Projekt ist kein Ordner auf dem Dateiserver mehr zugeordnet', 409);
     return Readable.fromWeb((await dienst('/datei', { zugang: await zugang(db), pfad: sauber(e.projektordner, e.pfad) })).body as never);
   }
-  const datei = path.join(process.env.DATEN_PFAD ?? '/data', 'originale', e.projekt, path.basename(e.pfad));
-  if (!existsSync(datei)) throw new Dienstfehler('Das Original liegt nicht mehr im Speicher der Vereinsverwaltung', 404);
+  const datei = path.join(process.env.DATEN_PFAD ?? '/data', 'originale', e.projekt || 'verein', path.basename(e.pfad));
+  if (!existsSync(datei)) throw new Dienstfehler('Das Original liegt nicht mehr im Speicher von Vereino', 404);
   return createReadStream(datei);
 }
 /** Vorschaubild aus der Datenbank senden (Foto, Dokument) – wer es sehen darf, hat der Aufrufer geprüft. */
@@ -190,7 +193,12 @@ export function ablageRouten(app: FastifyInstance, e: { db: Db; umgebung: string
     throw err;
   };
   /** Ordner des Projekts – nur, wenn der Benutzer das Projekt sehen darf (das entscheidet die Datenbank). */
+  // ohne Projekt: der Vereinsordner – sehen darf ihn, wer Dokumente sehen darf
   const projektordner = async (wer: Benutzer, projekt: unknown): Promise<string> => {
+    if (!projekt) {
+      if (!(await alsBenutzer(db, wer, async (c) => (await c.query("select bp_darf('dokument', 'lesen', null) as d")).rows[0].d as boolean))) throw new Ablehnung('Dazu fehlt dir das Recht');
+      return VEREINSORDNER;
+    }
     const z = await alsBenutzer(db, wer, async (c) => (await c.query('select ordner from o_projekt where id = $1 and not geloescht', [String(projekt ?? '').match(/^[0-9a-f-]{36}$/i) ? projekt : null])).rows[0]);
     if (!z) throw new Dienstfehler('Das Projekt gibt es nicht oder du darfst es nicht sehen', 404);
     if (!z.ordner) throw new Dienstfehler('Diesem Projekt ist noch kein Ordner auf dem Dateiserver zugeordnet', 409);

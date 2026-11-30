@@ -166,14 +166,14 @@ export function AufbauAnsicht() {
             <For each={[1, 2] as const}>{(t) => <button type="button" role="radio" aria-checked={tiefe() === t} classList={{ aktiv: tiefe() === t }} onClick={() => setTiefe(t)}>Tiefe {t}</button>}</For>
           </div>
         </Show>
-        <a class="knopf" href="/api/aufbau/text" download="Vereinsverwaltung-Aufbau.md">Als Text</a>
+        <a class="knopf" href="/api/aufbau/text" download="Vereino-Aufbau.md">Als Text</a>
       </>}
       inhalt={<section class="blatt aufbau">
         <Show when={passendeSicht() !== 'betrieb'}>
           <Show when={netz()} fallback={<p class="still-text">{a.loading ? 'Der Aufbau wird gelesen …' : a.error ? (a.error as Error).message : 'Der Quelltext-Aufbau liegt nur im gebauten Programm vor (npm run build).'}</p>}>{(n) => (
             <Show when={wahl() && n().knoten.some((k) => k.id === wahl())} fallback={<>
               <p class="still-text">{passendeSicht() === 'daten'
-                ? `Was es in der Vereinsverwaltung gibt: ${module().length} Module mit ${objekte().size} Objekten. Jedes Objekt ist einmal beschrieben (Beipackzettel) – Tabelle, Prüfung, Masken, Rechte und Ausdrucke entstehen daraus. Ein Objekt anklicken: Es kommt in die Mitte, links steht, was darauf verweist, rechts, worauf es verweist.`
+                ? `Was es in Vereino gibt: ${module().length} Module mit ${objekte().size} Objekten. Jedes Objekt ist einmal beschrieben (Beipackzettel) – Tabelle, Prüfung, Masken, Rechte und Ausdrucke entstehen daraus. Ein Objekt anklicken: Es kommt in die Mitte, links steht, was darauf verweist, rechts, worauf es verweist.`
                 : 'Jede Datei ist ein Baustein, die Zahl ihre Länge in Zeilen. Eine Datei anklicken: Sie kommt in die Mitte, links steht, wer sie braucht, rechts, was sie einbindet.'}</p>
               {pruefung(passendeSicht() as 'daten' | 'code')}
               <Uebersicht netz={n()} onWahl={setWahl} />

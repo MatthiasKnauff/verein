@@ -48,7 +48,7 @@ export function prueferRouten(app: FastifyInstance, e: { db: Db; register: Modul
 
   const P = { preHandler: nurPruefer };
   app.get('/api/pruefer', P, async (req) => ({
-    bauportal: 'Vereinsverwaltung (Neuaufbau) – Schnittstelle für die Prüf-KI', version: e.version, umgebung: e.umgebung, zugang: req.pruefzugang!.name,
+    bauportal: 'Vereino – Schnittstelle für die Prüf-KI', version: e.version, umgebung: e.umgebung, zugang: req.pruefzugang!.name,
     auftrag: 'Kontrolliere den Aufbau und berate uns: Wo verstößt etwas gegen die Regeln, wo lässt sich vereinfachen, wo fehlt etwas? Ändern kannst du nichts – schicke Ratschläge. Daten aus Projekten siehst du nicht.',
     grundsaetze: 'Siehe CLAUDE.md im Quelltext: kein alter Code, Ursache statt zusätzlicher Absicherungen, Bausteine wiederverwenden, Datenmodell einmal beschreiben, jede Änderung ein Befehl im Protokoll, Rechte in der Datenbank, höchstens 50 ms je Klick.',
     regeln: REGELN,
